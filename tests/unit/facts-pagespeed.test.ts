@@ -202,3 +202,43 @@ test('the key is trimmed once and rejected when it holds anything but letters, d
   }
   assert.ok('skipped' in await createPageSpeed('  ', fakeFetch([]).fetcher)(site));
 });
+
+/** A best-practices run at 92 whose failing audits found a console error and an inspector issue. */
+function heldBody(message = 'Refused to load the script because it violates the Content Security Policy.') {
+  const body = psiBody({ performance: 1, 'best-practices': 0.92 });
+  const result = body.lighthouseResult as unknown as { audits: Record<string, unknown>; categories: Record<string, Record<string, unknown>> };
+  result.audits = {
+    ...result.audits,
+    'errors-in-console': { score: 0, details: { items: [{ source: 'exception', description: `${message}\n  at line 1`, sourceLocation: { url: 'https://x.cevdet.ch/app.js' } }] } },
+    'inspector-issues': { score: 0, details: { items: [{ issueType: 'Content security policy', subItems: { items: [{ url: 'https://x.cevdet.ch/app.js' }] } }] } },
+    'is-on-https': { score: 1, details: { items: [{ description: 'never reported: the audit passed' }] } },
+  };
+  result.categories['best-practices']!['auditRefs'] = [{ id: 'errors-in-console', weight: 1 }, { id: 'inspector-issues', weight: 1 }, { id: 'is-on-https', weight: 5 }];
+  return body;
+}
+
+test('a run under 100 says what its failing audits found: the console text or the issue type, with the URL', () => {
+  const run = toLighthouseRun(site, heldBody());
+  assert.ok('evidence' in run);
+  assert.deepEqual(run.evidence, [
+    'errors-in-console: Refused to load the script because it violates the Content Security Policy. at line 1 (https://x.cevdet.ch/app.js)',
+    'inspector-issues: Content security policy (https://x.cevdet.ch/app.js)',
+  ]);
+  assert.equal('evidence' in toLighthouseRun(site, psiBody({ performance: 1 })), false);
+  const long = toLighthouseRun(site, heldBody('x'.repeat(300)));
+  assert.ok('evidence' in long && long.evidence![0]!.length === 161 && long.evidence![0]!.endsWith('…'));
+});
+
+test('the measurement reports each finding once across the runs, only for the categories under 100', async () => {
+  const runs = [0, 1, 2, 3, 4].map(minute => () => {
+    const body = heldBody();
+    (body.lighthouseResult as unknown as Record<string, unknown>)['fetchTime'] = `2026-11-14T20:0${minute}:00.000Z`;
+    return Response.json(body);
+  });
+  const outcome = await createPageSpeed('test-key', fakeFetch(runs).fetcher)(site);
+  assert.ok('facts' in outcome);
+  assert.deepEqual(outcome.evidence, [
+    'errors-in-console: Refused to load the script because it violates the Content Security Policy. at line 1 (https://x.cevdet.ch/app.js)',
+    'inspector-issues: Content security policy (https://x.cevdet.ch/app.js)',
+  ]);
+});

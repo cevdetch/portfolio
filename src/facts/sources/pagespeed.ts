@@ -8,10 +8,11 @@ type Category = keyof typeof categories;
 
 export interface LighthouseScores extends Record<Category, number> { fetchTime: string }
 // Shortfalls name what cost a run its 100s, as `category: audit`, so a site that measures lower can be debugged.
-export interface LighthouseRun extends LighthouseScores { shortfalls: string[] }
+// Evidence is what the failing audits found, such as a console error's text or an issue's type, with its URL.
+export interface LighthouseRun extends LighthouseScores { shortfalls: string[]; evidence?: string[] }
 // A well-formed answer from a run Lighthouse could not finish: the site keeps its last scores.
 export interface FailedRun { failed: string }
-type Measured = { facts: LighthouseFacts; shortfalls?: readonly string[] } | { skipped: string };
+type Measured = { facts: LighthouseFacts; shortfalls?: readonly string[]; evidence?: readonly string[] } | { skipped: string };
 export type MeasureLighthouse = (site: string) => Promise<Measured>;
 
 // PageSpeed Insights answers a repeated request from its cache for a minute or more, and its cache key holds the
@@ -55,6 +56,27 @@ function failingAudits(id: string, category: Record<string, unknown> | undefined
   return failing.length ? failing : [id];
 }
 
+const evidenceLength = 160;
+const evidenceLines = 5;
+
+/** What each failing audit found, as `audit: text (url)`: the details items with a description or an issue type. */
+function auditEvidence(shortfalls: readonly string[], audits: Record<string, unknown> | undefined): string[] {
+  return shortfalls.flatMap(shortfall => {
+    const audit = shortfall.split(': ')[1];
+    const items = audit ? record(record(audits?.[audit])?.['details'])?.['items'] : undefined;
+    if (!audit || !Array.isArray(items)) return [];
+    return items.flatMap(item => {
+      const found = record(item);
+      const text = found?.['description'] ?? found?.['issueType'];
+      if (typeof text !== 'string' || !text.trim()) return [];
+      const subItems = record(found?.['subItems'])?.['items'];
+      const url = record(found?.['sourceLocation'])?.['url'] ?? (Array.isArray(subItems) ? record(subItems[0])?.['url'] : undefined);
+      const line = `${audit}: ${text.replace(/\s+/g, ' ').trim()}${typeof url === 'string' && url ? ` (${url})` : ''}`;
+      return [line.length > evidenceLength ? `${line.slice(0, evidenceLength)}…` : line];
+    });
+  });
+}
+
 /**
  * One run's scores, 0–100, or a failed run when Lighthouse reports a runtime error or leaves a score empty. Anything
  * else unexpected throws: a malformed answer, a site that ended on another URL, or a page that answered with an
@@ -90,7 +112,8 @@ export function toLighthouseRun(site: string, body: unknown): LighthouseRun | Fa
     scores[key] = Math.round(value * 100);
     if (scores[key] < 100) shortfalls.push(...failingAudits(id, category, audits));
   }
-  return { ...scores as Record<Category, number>, fetchTime: new Date(fetchTime).toISOString(), shortfalls };
+  const evidence = auditEvidence(shortfalls, audits);
+  return { ...scores as Record<Category, number>, fetchTime: new Date(fetchTime).toISOString(), shortfalls, ...(evidence.length ? { evidence } : {}) };
 }
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)]!;
@@ -167,6 +190,9 @@ export function createPageSpeed(rawKey: string | undefined, fetcher: typeof fetc
     for (const result of results) for (const shortfall of new Set(result.shortfalls)) counts.set(shortfall, (counts.get(shortfall) ?? 0) + 1);
     const shortfalls = [...counts].filter(([shortfall]) => under.includes(shortfall.split(':')[0]!))
       .map(([shortfall, count]) => `${shortfall} (${count} of ${results.length} runs)`);
-    return { facts, ...(shortfalls.length ? { shortfalls } : {}) };
+    // What those audits found, once each across the runs, so a held site's report says what to fix.
+    const failing = new Set([...counts.keys()].filter(shortfall => under.includes(shortfall.split(':')[0]!)).map(shortfall => shortfall.split(': ')[1]));
+    const evidence = [...new Set(results.flatMap(result => result.evidence ?? []))].filter(line => failing.has(line.split(': ')[0])).slice(0, evidenceLines);
+    return { facts, ...(shortfalls.length ? { shortfalls } : {}), ...(evidence.length ? { evidence } : {}) };
   };
 }
