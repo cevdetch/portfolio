@@ -356,7 +356,7 @@
       "url": "https://github.com/sveltejs/svelte/pull/12526"
     }
   ],
-  "refreshedAt": "2026-12-21T09:33:36.843Z",
+  "refreshedAt": "2026-12-21T10:44:54.778Z",
   "version": 1,
   "works": {
     "arch-waypure": {
@@ -523,9 +523,9 @@
         }
       ],
       "repo": {
-        "commitCount": 362,
+        "commitCount": 363,
         "firstCommit": "2026-09-09T18:21:46Z",
-        "lastCommit": "2026-12-09T11:59:36Z",
+        "lastCommit": "2026-12-21T10:07:31Z",
         "latestRelease": {
           "publishedAt": "2026-11-21T00:37:54Z",
           "tag": "v0.4.0"
