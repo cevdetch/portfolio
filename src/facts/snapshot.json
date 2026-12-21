@@ -1,6 +1,153 @@
 {
   "contributions": [
     {
+      "mergedAt": "2026-12-20T22:39:16Z",
+      "number": 3515,
+      "title": "fix: resolve deadhead head findings in email templates",
+      "upstream": "npmx-dev/npmx.dev",
+      "url": "https://github.com/npmx-dev/npmx.dev/pull/3515"
+    },
+    {
+      "mergedAt": "2026-12-15T21:59:23Z",
+      "number": 6623,
+      "title": "fix(ui): drop the leftover manifest link",
+      "upstream": "navidrome/navidrome",
+      "url": "https://github.com/navidrome/navidrome/pull/6623"
+    },
+    {
+      "mergedAt": "2026-12-12T09:19:31Z",
+      "number": 25504,
+      "title": "Add lang attribute to HTML pages",
+      "upstream": "qbittorrent/qBittorrent",
+      "url": "https://github.com/qbittorrent/qBittorrent/pull/25504"
+    },
+    {
+      "mergedAt": "2026-12-12T09:17:45Z",
+      "number": 25508,
+      "title": "WebUI: Remove obsolete X-UA-Compatible meta tag",
+      "upstream": "qbittorrent/qBittorrent",
+      "url": "https://github.com/qbittorrent/qBittorrent/pull/25508"
+    },
+    {
+      "mergedAt": "2026-12-08T11:26:01Z",
+      "number": 7,
+      "title": "Set the page language on every page",
+      "upstream": "lumeland/blog",
+      "url": "https://github.com/lumeland/blog/pull/7"
+    },
+    {
+      "mergedAt": "2026-12-07T20:42:36Z",
+      "number": 3795,
+      "title": "remove maximum-scale from viewport meta tag",
+      "upstream": "morpheus65535/bazarr",
+      "url": "https://github.com/morpheus65535/bazarr/pull/3795"
+    },
+    {
+      "mergedAt": "2026-12-07T20:14:11Z",
+      "number": 3794,
+      "title": "remove link/mask-icon tag",
+      "upstream": "morpheus65535/bazarr",
+      "url": "https://github.com/morpheus65535/bazarr/pull/3794"
+    },
+    {
+      "mergedAt": "2026-12-07T20:12:23Z",
+      "number": 3793,
+      "title": "move <base> to top of head after <meta charset>",
+      "upstream": "morpheus65535/bazarr",
+      "url": "https://github.com/morpheus65535/bazarr/pull/3793"
+    },
+    {
+      "mergedAt": "2026-12-07T13:57:11Z",
+      "number": 3,
+      "title": "fix(deadhead): remove document/html-lang findings from theme-simple-me",
+      "upstream": "lumeland/theme-simple-me",
+      "url": "https://github.com/lumeland/theme-simple-me/pull/3"
+    },
+    {
+      "mergedAt": "2026-12-07T13:56:24Z",
+      "number": 35,
+      "title": "fix(deadhead): remove meta/supported-color-schemes findings from theme-simple-wiki",
+      "upstream": "lumeland/theme-simple-wiki",
+      "url": "https://github.com/lumeland/theme-simple-wiki/pull/35"
+    },
+    {
+      "mergedAt": "2026-12-07T13:55:55Z",
+      "number": 2,
+      "title": "fix(deadhead): remove meta/supported-color-schemes findings from theme-simple-me",
+      "upstream": "lumeland/theme-simple-me",
+      "url": "https://github.com/lumeland/theme-simple-me/pull/2"
+    },
+    {
+      "mergedAt": "2026-12-07T13:55:26Z",
+      "number": 44,
+      "title": "fix(deadhead): remove meta/supported-color-schemes findings from theme-simple-blog",
+      "upstream": "lumeland/theme-simple-blog",
+      "url": "https://github.com/lumeland/theme-simple-blog/pull/44"
+    },
+    {
+      "mergedAt": "2026-12-07T13:52:19Z",
+      "number": 6,
+      "title": "fix(deadhead): remove attr/iframe-presentational findings from blog",
+      "upstream": "lumeland/blog",
+      "url": "https://github.com/lumeland/blog/pull/6"
+    },
+    {
+      "mergedAt": "2026-12-07T13:33:24Z",
+      "number": 273,
+      "title": "fix(deadhead): remove attr/svg-version findings from lume.land",
+      "upstream": "lumeland/lume.land",
+      "url": "https://github.com/lumeland/lume.land/pull/273"
+    },
+    {
+      "mergedAt": "2026-12-06T15:22:17Z",
+      "number": 754,
+      "title": "fix: declare the page language on the html element",
+      "upstream": "Pedro-Revez-Silva/shelfarr",
+      "url": "https://github.com/Pedro-Revez-Silva/shelfarr/pull/754"
+    },
+    {
+      "mergedAt": "2026-12-05T14:19:52Z",
+      "number": 3516,
+      "title": "fix: drop `twitter:*` meta keys",
+      "upstream": "npmx-dev/npmx.dev",
+      "url": "https://github.com/npmx-dev/npmx.dev/pull/3516"
+    },
+    {
+      "mergedAt": "2026-12-03T22:05:19Z",
+      "number": 1073,
+      "title": "fix(favicon): drop the inert shortcut token",
+      "upstream": "imfing/hextra",
+      "url": "https://github.com/imfing/hextra/pull/1073"
+    },
+    {
+      "mergedAt": "2026-12-03T08:41:00Z",
+      "number": 9653,
+      "title": "Remove obsolete and duplicate meta tags from qwik.dev head",
+      "upstream": "QwikDev/qwik",
+      "url": "https://github.com/QwikDev/qwik/pull/9653"
+    },
+    {
+      "mergedAt": "2026-12-03T05:47:57Z",
+      "number": 1148,
+      "title": "fix(favicon): drop the inert shortcut token",
+      "upstream": "dillonzq/LoveIt",
+      "url": "https://github.com/dillonzq/LoveIt/pull/1148"
+    },
+    {
+      "mergedAt": "2026-11-30T18:15:15Z",
+      "number": 33467,
+      "title": "fix(web): crop favicon to match the old behavior",
+      "upstream": "immich-app/immich",
+      "url": "https://github.com/immich-app/immich/pull/33467"
+    },
+    {
+      "mergedAt": "2026-11-24T01:33:38Z",
+      "number": 4541,
+      "title": "Serve Content-Security-Policy as HTTP header instead of meta tag",
+      "upstream": "miniflux/v2",
+      "url": "https://github.com/miniflux/v2/pull/4541"
+    },
+    {
       "discussion": {
         "comments": 1
       },
@@ -209,7 +356,7 @@
       "url": "https://github.com/sveltejs/svelte/pull/12526"
     }
   ],
-  "refreshedAt": "2026-11-22T18:03:00.841Z",
+  "refreshedAt": "2026-12-21T09:33:36.843Z",
   "version": 1,
   "works": {
     "arch-waypure": {
@@ -251,9 +398,11 @@
         "openxr",
         "pango",
         "pcmanfm",
+        "polkit-gnome",
         "python-pillow",
         "qt6-base",
         "qt6-declarative",
+        "qt6-imageformats",
         "qt6-multimedia",
         "r",
         "sdl3",
@@ -268,9 +417,9 @@
         "zvbi"
       ],
       "repo": {
-        "commitCount": 166,
+        "commitCount": 197,
         "firstCommit": "2025-12-24T22:35:44Z",
-        "lastCommit": "2026-11-21T14:59:50Z",
+        "lastCommit": "2026-12-13T21:20:48Z",
         "latestRelease": null,
         "license": "0BSD",
         "private": false
@@ -288,9 +437,9 @@
       },
       "packages": [],
       "repo": {
-        "commitCount": 24,
+        "commitCount": 26,
         "firstCommit": "2026-10-24T00:03:34Z",
-        "lastCommit": "2026-11-22T09:19:09Z",
+        "lastCommit": "2026-11-28T15:21:33Z",
         "latestRelease": null,
         "license": "MIT",
         "private": false
@@ -311,9 +460,9 @@
       },
       "packages": [],
       "repo": {
-        "commitCount": 28,
+        "commitCount": 32,
         "firstCommit": "2026-10-24T21:25:18Z",
-        "lastCommit": "2026-11-22T09:19:09Z",
+        "lastCommit": "2026-11-28T15:21:02Z",
         "latestRelease": null,
         "license": "MIT",
         "private": false
@@ -334,9 +483,9 @@
       },
       "packages": [],
       "repo": {
-        "commitCount": 59,
+        "commitCount": 62,
         "firstCommit": "2026-11-08T14:22:06Z",
-        "lastCommit": "2026-11-22T09:19:09Z",
+        "lastCommit": "2026-11-28T15:21:17Z",
         "latestRelease": null,
         "license": "MIT",
         "private": false
@@ -374,9 +523,9 @@
         }
       ],
       "repo": {
-        "commitCount": 352,
+        "commitCount": 362,
         "firstCommit": "2026-09-09T18:21:46Z",
-        "lastCommit": "2026-11-21T07:42:26Z",
+        "lastCommit": "2026-12-09T11:59:36Z",
         "latestRelease": {
           "publishedAt": "2026-11-21T00:37:54Z",
           "tag": "v0.4.0"
@@ -413,9 +562,9 @@
         }
       ],
       "repo": {
-        "commitCount": 146,
+        "commitCount": 151,
         "firstCommit": "2026-10-04T17:49:18Z",
-        "lastCommit": "2026-11-22T14:20:54Z",
+        "lastCommit": "2026-12-04T18:23:50Z",
         "latestRelease": {
           "publishedAt": "2026-11-22T13:21:44Z",
           "tag": "v1.0.1"

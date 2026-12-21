@@ -16,6 +16,18 @@ upstreams:
   - { repo: glaucuslinux/website, label: glaucus website }
   - { repo: glaucuslinux/wiki, label: glaucus wiki }
   - { repo: ventureoo/PKGBUILDs, label: ventureoo PKGBUILDs }
+  - { repo: morpheus65535/bazarr, label: Bazarr }
+  - { repo: qbittorrent/qBittorrent, label: qBittorrent }
+  - { repo: navidrome/navidrome, label: Navidrome }
+  - { repo: npmx-dev/npmx.dev, label: npmx.dev }
+  - { repo: QwikDev/qwik, label: qwik.dev }
+  - { repo: miniflux/v2, label: Miniflux }
+  - { repo: Pedro-Revez-Silva/shelfarr, label: Shelfarr }
+  - { repo: imfing/hextra, label: Hextra }
+  - { repo: dillonzq/LoveIt, label: LoveIt }
+  - { repo: lumeland/theme-simple-blog, label: Lume Simple Blog theme }
+  - { repo: lumeland/theme-simple-me, label: Lume Simple Me theme }
+  - { repo: lumeland/theme-simple-wiki, label: Lume Simple Wiki theme }
 themes:
   - id: head-metadata
     lead: HTML-head and metadata fixes merged into
