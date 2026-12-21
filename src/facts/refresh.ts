@@ -170,7 +170,7 @@ async function lighthouseFacts(sources: readonly (WorkSource & { site: string })
         return;
       }
       const under = lighthouseLabels.filter(([key]) => result.facts[key] < 100).map(([key, label]) => `${label} ${result.facts[key]}`).join(', ');
-      held.push(`${source.id}: Lighthouse measured ${under} on ${source.site}, so it is not published; ${kept}. Failing audits: ${result.shortfalls?.join(', ') || 'none listed'}`);
+      held.push(`${source.id}: Lighthouse measured ${under} on ${source.site}, so it is not published; ${kept}. Failing audits: ${result.shortfalls?.join(', ') || 'none listed'}${result.evidence?.length ? `. Found: ${result.evidence.join('; ')}` : ''}`);
     } else if (result) {
       warn(`${source.id}: Lighthouse not measured (${result.skipped}); ${kept}`);
     }

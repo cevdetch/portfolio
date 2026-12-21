@@ -284,6 +284,15 @@ test('a measurement under 100 is held: the last 100s stay with their date, and t
   assert.deepEqual(warnings, []);
 });
 
+test('the report on a held site ends with what the failing audits found', async () => {
+  const lower = async () => ({
+    facts: { ...scores, bestPractices: 92, measuredAt: '2026-11-14T05:00:00.000Z' }, shortfalls: ['best-practices: errors-in-console (5 of 5 runs)'],
+    evidence: ['errors-in-console: Refused to load the script (https://x.cevdet.ch/app.js)', 'inspector-issues: Content security policy'],
+  });
+  const collected = await collectFacts(xSource, lighthouseRoutes(), { previous: lighthousePrevious(), lighthouse: lower });
+  assert.match(collected.held[0]!, /Failing audits: best-practices: errors-in-console \(5 of 5 runs\)\. Found: errors-in-console: Refused to load the script \(https:\/\/x\.cevdet\.ch\/app\.js\); inspector-issues: Content security policy$/);
+});
+
 test('a measurement under 100 with no last 100s to keep publishes no scores at all', async () => {
   const lower = async () => ({ facts: { ...scores, performance: 99, seo: 92, measuredAt: '2026-11-14T05:00:00.000Z' } });
   const first = await collectFacts(xSource, lighthouseRoutes(), { previous: lighthousePrevious(), lighthouse: lower });
