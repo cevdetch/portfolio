@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commitMessage, gateCheck, parsePorcelain, refreshBranch } from '../../scripts/commit-facts.ts';
+import { commitMessage, fastForward, gateCheck, parsePorcelain, refreshBranch } from '../../scripts/commit-facts.ts';
 
 test('porcelain -z output splits into changed and deleted paths', () => {
   assert.deepEqual(parsePorcelain(' M src/facts/snapshot.json\0?? src/facts/icons/new.svg\0 D src/facts/icons/old.svg\0'), {
@@ -40,4 +40,29 @@ test('the gate check the refresh posts is a completed success on its commit, lin
   assert.equal(check.head_sha, 'abc123');
   assert.deepEqual([check.status, check.conclusion], ['completed', 'success']);
   assert.match(check.output.summary, /Lighthouse on this exact tree.*actions\/runs\/42$/);
+});
+
+const pending = new Error('PATCH /git/refs/heads/main failed: 422 {"message":"Repository rule violations found\\n\\nRequired status check \\"gate\\" is expected.\\n\\n"}');
+
+test('main moves once the gate check registers: a rule refusal that names the check as expected is retried', async () => {
+  const waits: number[] = [];
+  let calls = 0;
+  await fastForward(async () => { if (++calls < 3) throw pending; }, async ms => { waits.push(ms); }, [1, 2, 3]);
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [1, 2]);
+});
+
+test('any other failure to move main is not retried', async () => {
+  const waits: number[] = [];
+  const diverged = new Error('PATCH /git/refs/heads/main failed: 422 {"message":"Update is not a fast forward"}');
+  await assert.rejects(fastForward(async () => { throw diverged; }, async ms => { waits.push(ms); }, [1, 2]), diverged);
+  assert.deepEqual(waits, []);
+});
+
+test('a gate check that never registers fails after the last wait', async () => {
+  const waits: number[] = [];
+  let calls = 0;
+  await assert.rejects(fastForward(async () => { calls++; throw pending; }, async ms => { waits.push(ms); }, [1, 2]), pending);
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [1, 2]);
 });
