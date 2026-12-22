@@ -9,14 +9,15 @@ import type { CvChoices } from '../schemas/cv.ts';
 import type { Profile } from '../schemas/profile.ts';
 import type { Tech } from '../schemas/tech.ts';
 
-type Entry = Record<string, string | readonly string[]>;
-export interface RenderCvDocument {
+export type Entry = Record<string, string | readonly string[]>;
+type Sections = Record<string, readonly (string | Entry)[]>;
+export interface RenderCvDocument<S extends Sections = Sections> {
   cv: {
     name: string; photo?: string; headline: string; location: string; website: string; email: string;
     social_networks: { network: 'LinkedIn' | 'GitHub'; username: string }[];
-    sections: Record<string, readonly (string | Entry)[]> & { projects: Entry[]; education: Entry[]; skills: Entry[] };
+    sections: S;
   };
-  locale: { language: 'english'; month_abbreviations: readonly string[] };
+  locale: { language: 'english' | 'french'; month_abbreviations: readonly string[]; month_names?: readonly string[]; present?: string };
   settings: { current_date: string; bold_keywords: string[]; pdf_title: string };
 }
 
@@ -62,7 +63,7 @@ function linkedTitle({ id, data }: WorkEntry, facts: Snapshot): string {
 }
 
 /** From the earliest first commit to "present" while any Work is ongoing, else to the latest last commit. */
-function dates(works: readonly WorkEntry[], facts: Snapshot): Entry {
+export function dates(works: readonly WorkEntry[], facts: Snapshot): Entry {
   const repos = works.flatMap(work => publicRepo(facts.works[work.id]) ?? []);
   if (!repos.length) return {};
   const start = repos.map(repo => repo.firstCommit).sort()[0]!;
@@ -70,12 +71,17 @@ function dates(works: readonly WorkEntry[], facts: Snapshot): Entry {
   return { start_date: month(start), end_date: works.some(ongoing) ? 'present' : month(end) };
 }
 
+/** The linked title, then the site's host when the title already links the repository. */
+export function projectName(work: WorkEntry, facts: Snapshot): string {
+  const site = work.data.repo && publicRepo(facts.works[work.id]) && work.data.site ? ` · [${host(work.data.site)}](${work.data.site})` : '';
+  return `${linkedTitle(work, facts)}${site}`;
+}
+
 function project(entry: CvChoices['projects'][number], works: ReadonlyMap<string, WorkEntry>, facts: Snapshot): Entry {
   const members = entry.works.map(id => works.get(id)!);
   if (!entry.title) {
     const [work] = members as [WorkEntry];
-    const site = work.data.repo && publicRepo(facts.works[work.id]) && work.data.site ? ` · [${host(work.data.site)}](${work.data.site})` : '';
-    return { name: `${linkedTitle(work, facts)}${site}`, ...dates(members, facts), highlights: work.data.highlights.map(escapeMarkdown) };
+    return { name: projectName(work, facts), ...dates(members, facts), highlights: work.data.highlights.map(escapeMarkdown) };
   }
   // A clause about the whole entry, such as {lighthouse}, reads the Facts of every Work in it.
   const group = members.map(work => ({ kind: work.data.kind, facts: facts.works[work.id] }));
@@ -104,7 +110,7 @@ function openSourceTitle(facts: Snapshot, overrides: ContributionOverrides): str
   return span ? `Open Source · ${cvMonth(span.from)} – ${span.ongoing ? 'present' : cvMonth(span.to)}` : 'open_source';
 }
 
-function skills(groups: CvChoices['skills'], techs: readonly Tech[]): Entry[] {
+export function skills(groups: CvChoices['skills'], techs: readonly Tech[]): Entry[] {
   const label = new Map(techs.map(tech => [tech.id, tech.label]));
   return groups.map(group => ({
     label: escapeMarkdown(group.label),
@@ -122,7 +128,7 @@ function interests(profile: Profile, works: ReadonlyMap<string, WorkEntry>): Ent
 }
 
 /** `photo` is the portrait's file name next to the model (see placePhoto); without one the header has no photo. */
-export function buildCv(data: LoadedPortfolio, photo?: string): RenderCvDocument {
+export function buildCv(data: LoadedPortfolio, photo?: string): RenderCvDocument<Sections & { projects: Entry[]; education: Entry[]; skills: Entry[] }> {
   const { profile, facts } = data;
   const works = new Map(data.works.map(work => [work.id, work]));
   const cvInterests = interests(profile, works);

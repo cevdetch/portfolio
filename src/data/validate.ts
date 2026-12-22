@@ -2,6 +2,7 @@ import type { Snapshot } from '../facts/schema.ts';
 import type { Education, Experience } from '../schemas/background.ts';
 import type { ContributionOverrides } from '../schemas/contributions.ts';
 import type { CvChoices } from '../schemas/cv.ts';
+import type { FrenchCv } from '../schemas/cv-french.ts';
 import type { Profile } from '../schemas/profile.ts';
 import type { Tech } from '../schemas/tech.ts';
 import type { UsesSection } from '../schemas/uses.ts';
@@ -20,6 +21,7 @@ export interface Portfolio {
   uses: readonly { id: string; data: UsesSection }[];
   contributions: ContributionOverrides;
   cv: CvChoices;
+  frenchCv: FrenchCv;
 }
 
 function lintAll(where: string, fields: Record<string, string | readonly string[] | undefined>, pronounFree: boolean): string[] {
@@ -77,11 +79,16 @@ function cvErrors(cv: CvChoices, works: ReadonlyMap<string, WorkEntry>, techIds:
       placed.add(ref);
     }
   });
+  return [...errors, ...skillErrors('cv', cv.skills, techIds)];
+}
+
+function skillErrors(owner: string, skills: CvChoices['skills'], techIds: ReadonlySet<string>): string[] {
+  const errors: string[] = [];
   const listed = new Set<string>();
-  cv.skills.forEach((group, index) => {
-    errors.push(...lintAll(`cv skills[${index}]`, { label: group.label }, true));
+  skills.forEach((group, index) => {
+    errors.push(...lintAll(`${owner} skills[${index}]`, { label: group.label }, true));
     group.items.forEach((item, position) => {
-      const at = `cv skills[${index}] items[${position}]`;
+      const at = `${owner} skills[${index}] items[${position}]`;
       errors.push(...lintAll(at, { display: item.display }, true));
       for (const ref of item.techs) {
         if (!techIds.has(ref)) errors.push(`${at}: unknown Tech "${ref}"`);
@@ -91,6 +98,44 @@ function cvErrors(cv: CvChoices, works: ReadonlyMap<string, WorkEntry>, techIds:
       if (item.techs.length > 1 && !item.display) errors.push(`${at}: several Techs need a display label`);
     });
   });
+  return errors;
+}
+
+// Whole words, accents included, so "schéma" does not read as "ma".
+const frenchPronoun = /(?<![\p{L}\p{N}])(?:j['’]|(?:je|moi|mon|ma|mes|nous|notre|nos|il|elle|ils|elles)(?![\p{L}\p{N}]))/iu;
+
+/** Every id must exist, and every Education, Experience and language of the shared data must have its French text. */
+function frenchCvErrors(p: Portfolio, facts: Snapshot, techIds: ReadonlySet<string>): string[] {
+  const cv = p.frenchCv;
+  const errors: string[] = [];
+  const cover = (what: string, given: readonly string[], expected: readonly string[]) => {
+    for (const key of given) if (!expected.includes(key)) errors.push(`cv.fr ${what}: unknown "${key}"`);
+    for (const key of expected) if (!given.includes(key)) errors.push(`cv.fr ${what}: "${key}" has no French text`);
+  };
+  cover('education', Object.keys(cv.education), p.education.map(entry => entry.id));
+  cover('experience', Object.keys(cv.experience), p.experience.map(entry => entry.id));
+  cover('languages', Object.keys(cv.languages), p.profile.languages.map(language => language.name));
+  const workIds = new Set(p.works.map(work => work.id));
+  cv.projects.forEach((project, index) => {
+    const at = `cv.fr projects[${index}]`;
+    if (!workIds.has(project.work)) { errors.push(`${at}: unknown Work "${project.work}"`); return; }
+    project.highlights.forEach((text, position) => {
+      errors.push(...fillCvLine(text, facts.works[project.work]).problems.map(problem => `${at} highlights[${position}]: ${problem}`));
+    });
+  });
+  errors.push(...skillErrors('cv.fr', cv.skills, techIds));
+  const story: Record<string, readonly string[]> = {
+    headline: [cv.headline],
+    summary: [cv.summary],
+    education: Object.values(cv.education).flatMap(entry => entry.note ?? []),
+    experience: Object.values(cv.experience).flatMap(entry => [entry.role, ...entry.highlights]),
+    projects: cv.projects.flatMap(project => [project.summary, ...project.highlights]),
+    interests: cv.interests.map(interest => interest.details),
+  };
+  errors.push(...lintAll('cv.fr', story, false));
+  for (const [name, texts] of Object.entries(story)) {
+    if (texts.some(text => frenchPronoun.test(text))) errors.push(`cv.fr ${name}: Story is verb-led and pronoun-free`);
+  }
   return errors;
 }
 
@@ -216,6 +261,7 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
     }
   }
   errors.push(...cvErrors(p.cv, new Map(p.works.map(entry => [entry.id, entry])), techIds));
+  errors.push(...frenchCvErrors(p, facts, techIds));
 
   // A refresh can surface a merged pull for an Upstream no one has labelled yet; without a base label it
   // would show its raw repository id in Contribution highlights or Recently shipped.

@@ -3,6 +3,7 @@ import type { Snapshot } from '../../src/facts/schema.ts';
 import { educationSchema, experienceSchema } from '../../src/schemas/background.ts';
 import { contributionOverridesSchema } from '../../src/schemas/contributions.ts';
 import { cvSchema } from '../../src/schemas/cv.ts';
+import { frenchCvSchema } from '../../src/schemas/cv-french.ts';
 import { profileSchema } from '../../src/schemas/profile.ts';
 import { techSchema } from '../../src/schemas/tech.ts';
 import { usesSectionSchema } from '../../src/schemas/uses.ts';
@@ -91,6 +92,15 @@ export function fixturePortfolio(): Portfolio {
         { label: 'Languages', items: [{ techs: ['typescript'] }] },
         { label: 'Desktop', items: [{ techs: ['sway', 'molly'], display: 'Sway_and Molly' }, { techs: ['astro'] }] },
       ],
+    }),
+    frenchCv: frenchCvSchema.parse({
+      headline: 'Développement web', summary: 'Conçoit **deadhead**.',
+      education: { sismondi: { credential: 'Maturité gymnasiale', field: 'physique' } },
+      experience: { starlane: { role: 'Développement web en freelance', highlights: ['A refondu trois sites.'] } },
+      projects: [{ work: 'deadhead', summary: 'Linter HTML.', highlights: ['Génère le linter et sa documentation.'] }],
+      skills: [{ label: 'Langages', items: [{ techs: ['typescript'] }] }],
+      languages: { Turkish: 'turc', Kurdish: 'kurde', English: 'anglais', French: 'français', German: 'allemand' },
+      interests: [{ label: 'Loisirs', details: 'Bloc, randonnée' }],
     }),
   };
 }

@@ -200,6 +200,7 @@ const count = new Intl.NumberFormat('en');
 // of every Work in its CV entry. undefined means the Fact is missing.
 const cvLineTokens = new Map<string, (facts: WorkFacts | undefined, group: readonly CvLineWork[]) => string | undefined>([
   ['pkgbuilds', facts => facts?.pkgbuilds === undefined ? undefined : count.format(facts.pkgbuilds.length)],
+  ['rules', facts => facts?.rules === undefined ? undefined : count.format(facts.rules.total)],
   ['lighthouse', (_, group) => perfectLighthouse(group)],
 ]);
 
