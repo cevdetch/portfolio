@@ -25,6 +25,7 @@ bun run dev
 | `bun run verify` | Run every check: types, unused code, tests, a fresh build and the output gates |
 | `bun run fetch-facts` | Refresh `src/facts/` from GitHub, npm, the AUR and PageSpeed Insights |
 | `bun run cv:private` | Render the full CV, including the fields kept out of the public build |
+| `bun run cv:private fr` | Render the French CV, which is never published |
 | `bun run lighthouse` | Build and audit performance, accessibility, best practices and SEO |
 | `bun run build` | Build the static site into `dist/` |
 | `bun run preview` | Preview the production build |
@@ -69,7 +70,8 @@ The public CV is built from the same content and published at `/cv.pdf`.
 A fuller version, with fields that don't belong on the public site (full
 name, phone, location), renders locally from `cv.private.env`, copied from
 `cv.private.env.example` and filled in. Its output lives in `private/` and
-is never committed or published.
+is never committed or published. The French CV renders the same way, from the
+text in `src/content/cv.fr.yaml`, and has no public version.
 
 ## Verification
 

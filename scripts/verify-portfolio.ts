@@ -82,7 +82,7 @@ if (import.meta.main) {
     if (status.warning) console.warn(status.warning);
     const history = await denylistHits(terms);
     errors.push(...history.hits);
-    const scanned = [...await files(fileURLToPath(receipt.outDir)), '.astro/cv/cv.yaml', 'src/facts/snapshot.json'];
+    const scanned = [...await files(fileURLToPath(receipt.outDir)), '.astro/cv/cv.yaml', '.astro/cv/cv.fr.yaml', 'src/facts/snapshot.json'];
     for (const file of scanned) {
       for (const hit of findPrivacyViolations(await readFile(file, 'utf8'), terms)) errors.push(`${file}: privacy: ${hit}`);
     }

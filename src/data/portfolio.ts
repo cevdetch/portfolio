@@ -18,15 +18,18 @@ export function loadPortfolio(): Promise<LoadedPortfolio> {
 }
 
 async function load(): Promise<LoadedPortfolio> {
-  const [profiles, techs, works, experience, education, uses, contributions, cvs] = await Promise.all([
+  const [profiles, techs, works, experience, education, uses, contributions, cvs, frenchCvs] = await Promise.all([
     getCollection('profile'), getCollection('tech'), getCollection('work'), getCollection('experience'),
     getCollection('education'), getCollection('uses'), getCollection('contributions'), getCollection('cv'),
+    getCollection('frenchCv'),
   ]);
   const profile = profiles[0];
   const overrides = contributions[0];
   const cv = cvs[0];
-  if (profiles.length !== 1 || !profile || contributions.length !== 1 || !overrides || cvs.length !== 1 || !cv) {
-    throw new Error('Expected exactly one profile.yaml, one contributions.yaml and one cv.yaml.');
+  const frenchCv = frenchCvs[0];
+  if (profiles.length !== 1 || !profile || contributions.length !== 1 || !overrides || cvs.length !== 1 || !cv
+    || frenchCvs.length !== 1 || !frenchCv) {
+    throw new Error('Expected exactly one profile.yaml, one contributions.yaml, one cv.yaml and one cv.fr.yaml.');
   }
   const portfolio: Portfolio = {
     profile: profile.data,
@@ -38,6 +41,7 @@ async function load(): Promise<LoadedPortfolio> {
     uses: uses.map(entry => ({ id: entry.id, data: entry.data })),
     contributions: overrides.data,
     cv: cv.data,
+    frenchCv: frenchCv.data,
   };
   const facts = snapshotSchema.parse(snapshotJson);
   const errors = validatePortfolio(portfolio, facts);

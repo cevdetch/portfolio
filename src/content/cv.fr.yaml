@@ -1,0 +1,87 @@
+# The French CV's text, for the Suisse romande market. It is a Translation overlay (ADR 0004): dates, links, language
+# levels and rule counts come from the shared data. It has its own Works and skills because it is a document of its
+# own, not a line-by-line translation of the English CV.
+#
+# Verb-led, no pronouns and no gendered agreement ("Développement web en freelance", "responsabilité exclusive").
+# Availability, city, phone and the "Informations personnelles" section are private: they go in cv.private.env.
+# Quote any text that holds a colon: French puts a space before it, which YAML reads as a key.
+headline: Développement web
+summary: >-
+  Conçoit et publie **deadhead**, **favseed** et **Astro Minimal Template** en TypeScript, Astro et Svelte.
+  Six ans sous Linux, serveur Debian auto-hébergé.
+education:
+  sismondi:
+    credential: Maturité gymnasiale
+    field: physique et applications des mathématiques
+    note: Maturité juin 2028, puis université.
+experience:
+  starlane:
+    role: Développement web en freelance
+    highlights:
+      - 'A refondu les trois sites de Starlane (Rust/WebAssembly) et de The Cosmic Initiative : Astro, CSS sur mesure, responsabilité exclusive.'
+      - A migré la documentation vers mdBook et remplacé une animation JavaScript par du CSS, réduisant le code côté client.
+projects:
+  - work: deadhead
+    summary: 'Linter HTML publié sur npm : CLI, extension ESLint, bookmarklet et interface web.'
+    highlights:
+      - "{rules} règles sourcées ; linter et documentation générés depuis le même Markdown. Corrections ciblées, SARIF, tests d'interface."
+      - '4 570 pages du top 10 000 de Tranco : 44 % avec un signalement nuisible, 99 % avec au moins un.'
+  - work: favseed
+    summary: 'Générateur de favicons : un SVG, six fichiers optimisés ; CLI, intégration Astro et version web.'
+    highlights:
+      - Compare encodages quantifié et sans perte avant zopfli ; 21 % plus lourds dans le mauvais ordre (test 192 px).
+  - work: astro-minimal-template
+    summary: Base Astro réutilisable, métadonnées typées et HTML natif par défaut.
+    highlights:
+      - Intègre cartes sociales au build, sitemap/robots, canonical/noindex, 404 sémantique et tests de build avec deadhead.
+  - work: astro-reels-template
+    summary: Un fil vertical de courtes pièces, une par écran, chacune avec sa propre page.
+skills:
+  - label: Langages
+    items:
+      - techs: [typescript]
+      - techs: [javascript]
+      - techs: [html]
+      - techs: [css]
+      - techs: [sql]
+  - label: Frameworks et intégration
+    items:
+      - techs: [astro]
+      - techs: [svelte]
+      - techs: [sass]
+      - { techs: [tailwind-css], display: 'Tailwind CSS, design systems' }
+  - label: Runtimes et outils
+    items:
+      - techs: [node]
+      - techs: [bun]
+      - techs: [deno]
+      - techs: [vite]
+      - techs: [pnpm]
+      - techs: [git]
+      - techs: [github-actions]
+      - { techs: [npm], display: publication npm }
+  - label: Données
+    items:
+      - techs: [postgresql]
+      - techs: [mysql]
+      - techs: [sqlite]
+      - techs: [turso]
+      - techs: [supabase]
+      - techs: [pocketbase]
+  - label: Infrastructure
+    items:
+      - { techs: [cloudflare-pages, cloudflare-workers], display: Cloudflare Pages & Workers }
+      - techs: [netlify]
+      - techs: [vercel]
+      - { techs: [debian], display: 'Linux (Debian), serveur auto-hébergé' }
+languages:
+  Turkish: turc
+  Kurdish: kurde
+  English: anglais
+  French: français
+  German: allemand
+interests:
+  - label: Écriture
+    details: 'Essais : Camus, l’absurde et l’amour'
+  - label: Loisirs
+    details: Bloc, randonnée, mathématiques, langues, lecture
