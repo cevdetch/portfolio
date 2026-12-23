@@ -18,6 +18,7 @@ const data = await loadPortfolio();
 const { profile } = data;
 const groups = upstreamGroups(data.facts.contributions, data.contributions);
 const highlights = contributionHighlights(groups);
+const liveSites = data.works.filter(work => work.data.site);
 const lighthouse = lighthouseNumber(data.works, data.facts);
 // The Person names the public/ copy only when it exists, with the dimensions read from the file.
 const portrait = await readPortraitSize(publicPortraitPath);
@@ -85,6 +86,8 @@ const numbers: NumberCell[] = [
         </tr>
       ))}
       <p slot="after" class="more"><a href="/work/">All work</a></p>
+      {/* Straight to each live site: search engines reach them from here without waiting for the Work pages. */}
+      <p slot="after" class="more">Live sites: {liveSites.map((work, index) => <>{index > 0 && ' · '}<a href={work.data.site}>{work.data.title}</a></>)}</p>
     </Board>
 
     <Board id="open-source" caption="Open source" columns={['Upstream', 'Merged', 'Review']}>
