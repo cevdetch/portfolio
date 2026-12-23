@@ -5,15 +5,15 @@
 # Verb-led, no pronouns and no gendered agreement ("Développement web en freelance", "responsabilité exclusive").
 # Availability, city, phone and the "Informations personnelles" section are private: they go in cv.private.env.
 # Quote any text that holds a colon: French puts a space before it, which YAML reads as a key.
-headline: Développement web
+headline: Développement web · Performance · Outils de développement · Open source
 summary: >-
-  Conçoit et publie **deadhead**, **favseed** et **Astro Minimal Template** en TypeScript, Astro et Svelte.
-  Six ans sous Linux, serveur Debian auto-hébergé.
+  Conçoit et publie **deadhead**, **favseed** et **Astro Minimal Template** en TypeScript, Astro et Svelte ;
+  correctifs intégrés à Immich, Starlight et aux modèles de départ d’Astro. Six ans sous Linux, serveur Debian auto-hébergé.
 education:
   sismondi:
     credential: Maturité gymnasiale
     field: physique et applications des mathématiques
-    note: Maturité juin 2028, puis université.
+    note: 'Travail de maturité : une application web de suivi des notes, chaque règle vérifiée dans les textes officiels.'
 experience:
   starlane:
     role: Développement web en freelance
@@ -24,12 +24,12 @@ projects:
   - work: deadhead
     summary: 'Linter HTML publié sur npm : CLI, extension ESLint, bookmarklet et interface web.'
     highlights:
-      - "{rules} règles sourcées ; linter et documentation générés depuis le même Markdown. Corrections ciblées, SARIF, tests d'interface."
+      - "{rules} règles sourcées ; linter et documentation générés depuis le même Markdown. Corrections ciblées, sortie SARIF, tests de conformité entre interfaces."
       - '4 570 pages du top 10 000 de Tranco : 44 % avec un signalement nuisible, 99 % avec au moins un.'
   - work: favseed
     summary: 'Générateur de favicons : un SVG, six fichiers optimisés ; CLI, intégration Astro et version web.'
     highlights:
-      - Compare encodages quantifié et sans perte avant zopfli ; 21 % plus lourds dans le mauvais ordre (test 192 px).
+      - Compare les encodages quantifié et sans perte avant la recompression zopfli ; l’ordre inverse donnait des fichiers 21 % plus lourds (test à 192 px).
   - work: astro-minimal-template
     summary: Base Astro réutilisable, métadonnées typées et HTML natif par défaut.
     highlights:
@@ -82,6 +82,6 @@ languages:
   German: allemand
 interests:
   - label: Écriture
-    details: 'Essais : Camus, l’absurde et l’amour'
+    details: essais sur Camus, l’absurde et l’amour
   - label: Loisirs
-    details: Bloc, randonnée, mathématiques, langues, lecture
+    details: escalade de bloc, randonnée, mathématiques, langues, lecture
