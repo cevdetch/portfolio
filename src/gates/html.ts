@@ -1,14 +1,7 @@
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
+import { attr, elements, metaValues, text } from '../integrations/html-tree.ts';
 
 type Node = DefaultTreeAdapterTypes.Node;
-type Element = DefaultTreeAdapterTypes.Element;
-
-function elements(node: Node): Element[] {
-  if (!('childNodes' in node)) return [];
-  return node.childNodes.flatMap(child => 'tagName' in child ? [child, ...elements(child)] : []);
-}
-const attr = (node: Element, name: string) => node.attrs.find(item => item.name === name)?.value;
-const text = (node: Node): string => 'value' in node ? node.value : 'childNodes' in node ? node.childNodes.map(text).join('') : '';
 
 const hidden = new Set(['script', 'style', 'template', 'head']);
 function visible(node: Node): string[] {
@@ -26,7 +19,7 @@ export function jsonLdBlocks(html: string): string[] {
 }
 
 export function metaContents(html: string, name: string): string[] {
-  return elements(parse(html)).filter(node => node.tagName === 'meta' && attr(node, 'name') === name).map(node => attr(node, 'content') ?? '');
+  return metaValues(elements(parse(html)), name);
 }
 
 export function hrefs(html: string): string[] {

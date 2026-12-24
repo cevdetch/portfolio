@@ -1,5 +1,6 @@
-import { parse, type DefaultTreeAdapterTypes } from 'parse5';
+import { parse } from 'parse5';
 import type { Direction, PagePolicy } from '../lib/seo.ts';
+import { attr, elements, metaValues, text } from './html-tree.ts';
 
 export interface MarkerSpan { start: number; end: number }
 export interface ParsedDocument {
@@ -16,21 +17,6 @@ export interface ParsedDocument {
   generatedImageUrl?: string;
   pageMarkerSpan?: MarkerSpan;
   socialMarkerSpan?: MarkerSpan;
-}
-
-type Node = DefaultTreeAdapterTypes.Node;
-type Element = DefaultTreeAdapterTypes.Element;
-
-function elements(node: Node): Element[] {
-  if (!('childNodes' in node)) return [];
-  return node.childNodes.flatMap(child => 'tagName' in child ? [child, ...elements(child)] : []);
-}
-function attr(node: Element, name: string): string | undefined {
-  return node.attrs.find(item => item.name === name)?.value;
-}
-function text(node: Node): string {
-  if ('value' in node) return node.value;
-  return 'childNodes' in node ? node.childNodes.map(text).join('') : '';
 }
 
 export function parseDocument(html: string): ParsedDocument {
@@ -79,8 +65,7 @@ export function parseDocument(html: string): ParsedDocument {
   }
   const nodes = elements(head);
   const title = nodes.filter(node => node.tagName === 'title').map(text);
-  const values = (name: string) => nodes.filter(node => node.tagName === 'meta'
-    && (attr(node, 'name')?.toLowerCase() === name || attr(node, 'property')?.toLowerCase() === name)).map(node => attr(node, 'content') ?? '');
+  const values = (name: string) => metaValues(nodes, name);
   const description = values('description');
   for (const [name, entries] of [['title', title], ['description', description]] as const) {
     if (owned && (entries.length !== 1 || !entries[0]?.trim())) throw new Error(`Owned page requires one nonblank ${name}.`);

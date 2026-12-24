@@ -1,19 +1,9 @@
 import type { AstroConfig, AstroIntegration, IntegrationResolvedRoute } from 'astro';
 import { access, readFile, readdir, writeFile } from 'node:fs/promises';
-import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
 import { getSitemapUrl, validateSiteOrigin } from '../lib/seo.ts';
 import { parseDocument, removeMarkerSpans } from './documents.ts';
+import { sitemapLocations } from './html-tree.ts';
 import { clearBuildReceipt, writeBuildReceipt, type BuildReceipt } from './receipt.ts';
-
-function locations(xml: string): string[] {
-  const text = (node: DefaultTreeAdapterTypes.Node): string => 'value' in node ? node.value
-    : 'childNodes' in node ? node.childNodes.map(text).join('') : '';
-  const walk = (node: DefaultTreeAdapterTypes.Node): string[] => {
-    if ('tagName' in node && node.tagName === 'loc') return [text(node)];
-    return 'childNodes' in node ? node.childNodes.flatMap(walk) : [];
-  };
-  return walk(parseFragment(xml));
-}
 
 async function exists(file: URL): Promise<boolean> {
   try { await access(file); return true; } catch (error) {
@@ -105,7 +95,7 @@ export function createIndexing() {
         if (allowed.size === 0) {
           if (xmlFiles.length) throw new Error('Unexpected stale sitemap XML for an empty selection.');
         } else {
-          const chunks = locations(await readFile(new URL('sitemap-index.xml', dir), 'utf8'));
+          const chunks = sitemapLocations(await readFile(new URL('sitemap-index.xml', dir), 'utf8'), 'sitemapindex');
           if (!chunks.length || new Set(chunks).size !== chunks.length) throw new Error('Sitemap index has missing or duplicate chunks.');
           const generated = new Set(['sitemap-index.xml']);
           const urls: string[] = [];
@@ -116,7 +106,7 @@ export function createIndexing() {
               throw new Error(`Sitemap index references a nonlocal chunk: ${chunk}.`);
             }
             generated.add(name);
-            urls.push(...locations(await readFile(new URL(name, dir), 'utf8')));
+            urls.push(...sitemapLocations(await readFile(new URL(name, dir), 'utf8'), 'urlset'));
           }
           if (xmlFiles.some(name => !generated.has(name)) || urls.length !== allowed.size
             || new Set(urls).size !== urls.length || urls.some(url => !allowed.has(url))) {
