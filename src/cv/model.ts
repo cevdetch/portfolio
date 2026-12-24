@@ -1,9 +1,7 @@
 import { fullName, languageItem, socialUsername } from '../data/profile.ts';
 import type { LoadedPortfolio, ResolvedWork } from '../data/resolve.ts';
-import { contributionSpan, fillCvLine, mergedPullsUrl, upstreamLabel } from '../data/views.ts';
-import type { Snapshot } from '../facts/schema.ts';
+import { fillCvLine } from '../data/views.ts';
 import { joinList } from '../lib/format.ts';
-import type { ContributionOverrides } from '../schemas/contributions.ts';
 import type { CvChoices } from '../schemas/cv.ts';
 import type { Profile } from '../schemas/profile.ts';
 
@@ -90,9 +88,9 @@ function project(entry: CvChoices['projects'][number], { work: find, facts }: Lo
   };
 }
 
-function openSource(overrides: ContributionOverrides, handle: string): Entry[] {
-  return overrides.themes.map(theme => {
-    const links = theme.upstreams.map(repo => `[${escapeMarkdown(upstreamLabel(repo, overrides))}](${mergedPullsUrl(repo, handle)})`);
+function openSource({ themes }: LoadedPortfolio['contributions']): Entry[] {
+  return themes.map(theme => {
+    const links = theme.upstreams.map(({ label, url }) => `[${escapeMarkdown(label)}](${url})`);
     return { bullet: `${escapeMarkdown(theme.lead)} ${joinList(links, 'and')}${theme.note ? `, ${escapeMarkdown(theme.note)}` : ''}.` };
   });
 }
@@ -103,8 +101,7 @@ const cvMonth = (iso: string) => `${monthAbbreviations[Number(iso.slice(5, 7)) -
  * The page has no line to spare, so the merge span rides on the section heading, "Open Source · Jul 2024 – present",
  * in the date style of the entries; a key with capitals reaches RenderCV's heading as written.
  */
-function openSourceTitle(facts: Snapshot, overrides: ContributionOverrides): string {
-  const span = contributionSpan(facts.contributions, overrides, facts.refreshedAt);
+function openSourceTitle({ shownSpan: span }: LoadedPortfolio['contributions']): string {
   return span ? `Open Source · ${cvMonth(span.from)} – ${span.ongoing ? 'present' : cvMonth(span.to)}` : 'open_source';
 }
 
@@ -151,7 +148,7 @@ export function buildCv(data: LoadedPortfolio, photo?: string): RenderCvDocument
           highlights: e.note ? [escapeMarkdown(e.note)] : [],
         })),
         projects: data.cv.projects.filter(entry => !entry.optional).map(entry => project(entry, data)),
-        [openSourceTitle(facts, data.contributions)]: openSource(data.contributions, profile.handle),
+        [openSourceTitle(data.contributions)]: openSource(data.contributions),
         experience: data.experience.map(x => ({
           company: escapeMarkdown(x.organisation), position: escapeMarkdown(x.role),
           start_date: x.start, end_date: x.end ?? 'present',

@@ -1,10 +1,10 @@
-import { publicRepo, type Contribution, type LighthouseFacts, type PackageFacts, type Snapshot, type WorkFacts } from '../facts/schema.ts';
+import { publicRepo, type LighthouseFacts, type PackageFacts, type Snapshot, type WorkFacts } from '../facts/schema.ts';
 import { analysisUrl, lighthouseRuns } from '../facts/sources/pagespeed.ts';
-import type { ContributionOverrides } from '../schemas/contributions.ts';
 import type { Profile } from '../schemas/profile.ts';
 import { techCategories, type Tech, type TechCategory } from '../schemas/tech.ts';
 import type { UsesSection } from '../schemas/uses.ts';
 import type { Metric, Work } from '../schemas/work.ts';
+import type { ShippedPulls } from './contributions.ts';
 import type { WorkEntry } from './validate.ts';
 
 export function escapeRegExp(text: string): string {
@@ -56,85 +56,9 @@ export function skillGroups(techs: readonly Tech[], works: readonly WorkEntry[])
  * The Techs the JSON-LD Person knowsAbout: the skills, except that an `evidenced` category keeps only the Techs a
  * Work's Stack or an Upstream names. Registry order.
  */
-export function knowsAboutTechs(techs: readonly Tech[], works: readonly WorkEntry[], overrides: ContributionOverrides): Tech[] {
-  const used = new Set([...works.flatMap(work => work.data.stack), ...overrides.upstreams.flatMap(upstream => upstream.techs)]);
+export function knowsAboutTechs(techs: readonly Tech[], works: readonly WorkEntry[], upstreams: readonly { techs: readonly string[] }[]): Tech[] {
+  const used = new Set([...works.flatMap(work => work.data.stack), ...upstreams.flatMap(upstream => upstream.techs)]);
   return techs.filter(tech => techCategories[tech.category].skills && (!techCategories[tech.category].evidenced || used.has(tech.id)));
-}
-
-// label: what the pull touched; its own override, else the Upstream's label, else the repo id.
-interface UpstreamPull extends Contribution { hidden: boolean; highlight: boolean; label: string; note?: string; order?: number }
-export interface UpstreamGroup { repo: string; url: string; pulls: UpstreamPull[]; techs: string[]; works: string[] }
-
-/** Every merged pull, grouped by Upstream; a hidden pull stays listed, flagged, so only the home page drops it. */
-export function upstreamGroups(contributions: readonly Contribution[], overrides: ContributionOverrides): UpstreamGroup[] {
-  const config = new Map(overrides.upstreams.map(upstream => [upstream.repo, upstream]));
-  const groups = new Map<string, UpstreamGroup>();
-  for (const contribution of contributions) {
-    const upstream = config.get(contribution.upstream);
-    const pull = upstream?.pulls[String(contribution.number)];
-    const group = groups.get(contribution.upstream) ?? {
-      repo: contribution.upstream, url: `https://github.com/${contribution.upstream}`,
-      pulls: [], techs: upstream?.techs ?? [], works: upstream?.works ?? [],
-    };
-    group.pulls.push({
-      ...contribution, hidden: pull?.hidden ?? false, highlight: pull?.highlight ?? false,
-      label: pull?.label ?? upstream?.label ?? contribution.upstream,
-      ...(pull?.note ? { note: pull.note } : {}), ...(pull?.order !== undefined ? { order: pull.order } : {}),
-    });
-    groups.set(contribution.upstream, group);
-  }
-  const rank = (group: UpstreamGroup) => config.get(group.repo)?.order ?? Number.MAX_SAFE_INTEGER;
-  return [...groups.values()].sort((a, b) => rank(a) - rank(b) || b.pulls.length - a.pulls.length || a.repo.localeCompare(b.repo));
-}
-
-export interface ContributionHighlight { group: UpstreamGroup; pull: UpstreamPull }
-
-/** The highlighted pulls across every Upstream, in their pinned order, never the Upstream group's own order. */
-export function contributionHighlights(groups: readonly UpstreamGroup[]): ContributionHighlight[] {
-  const highlights = groups.flatMap(group => group.pulls.filter(pull => pull.highlight && !pull.hidden).map(pull => ({ group, pull })));
-  return highlights.sort((a, b) => (a.pull.order ?? Number.MAX_SAFE_INTEGER) - (b.pull.order ?? Number.MAX_SAFE_INTEGER));
-}
-
-const discussionFloor = 3;
-
-/** A Contribution highlight's quiet review signal, "13 comments in review", from three comments up. */
-export function discussionLine(discussion: Contribution['discussion']): string | undefined {
-  return discussion && discussion.comments >= discussionFloor ? `${discussion.comments} comments in review` : undefined;
-}
-
-/** The counts behind "N merged pull requests to M upstream repositories", for /open-source/. */
-export function contributionTotals(groups: readonly UpstreamGroup[]): { pulls: number; upstreams: number } {
-  return { pulls: groups.reduce((sum, group) => sum + group.pulls.length, 0), upstreams: groups.length };
-}
-
-export interface ContributionSpan { from: string; to: string; ongoing: boolean }
-
-const ongoingDays = 90;
-
-/**
- * The first and last merge among the non-hidden Contributions, for the CV's Open Source heading; /open-source/ passes
- * `includeHidden` so its sentence covers exactly the pulls it lists and counts.
- * Ongoing ("present") while the last merge is under 90 days older than `now`, the Snapshot's refresh time, so the
- * offline build stays deterministic. Limitation: refreshedAt moves only when some Fact changes, so after a quiet
- * stretch "present" can outlast the 90 days. A separate checkedAt bumped on every run would fix that, but the weekly
- * refresh would then commit a Snapshot change every week with no Fact behind it; any new merge, commit or release
- * moves refreshedAt anyway.
- */
-export function contributionSpan(
-  contributions: readonly Contribution[], overrides: ContributionOverrides, now: string, includeHidden = false,
-): ContributionSpan | undefined {
-  const dates = upstreamGroups(contributions, overrides)
-    .flatMap(group => group.pulls.filter(pull => includeHidden || !pull.hidden).map(pull => pull.mergedAt)).sort();
-  const from = dates[0];
-  const to = dates.at(-1);
-  if (!from || !to) return undefined;
-  return { from, to, ongoing: Date.parse(now) - Date.parse(to) < ongoingDays * 86_400_000 };
-}
-
-/** The Handle's merged pull requests to one Upstream, on GitHub. */
-export function mergedPullsUrl(repo: string, handle: string, days?: { from: string; to: string }): string {
-  const range = days ? ` merged:${days.from.slice(0, 10)}..${days.to.slice(0, 10)}` : '';
-  return `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr is:merged author:${handle}${range}`).replaceAll('%20', '+')}`;
 }
 
 export interface WorkFactsView {
@@ -280,18 +204,6 @@ export function lighthouseNumber(works: readonly WorkEntry[], snapshot: Snapshot
   };
 }
 
-/** An Upstream's display name, from its base `overrides.upstreams` entry; falls back to the repo id when unset. */
-export function upstreamLabel(repo: string, overrides: ContributionOverrides): string {
-  return overrides.upstreams.find(upstream => upstream.repo === repo)?.label ?? repo;
-}
-
-export type ShippedItem =
-  | { kind: 'release'; at: string; work: WorkEntry; registry: PackageFacts['registry']; package: string; version: string; url: string }
-  | { kind: 'contribution'; at: string; repo: string; label: string; number: number; title: string; url: string }
-  | { kind: 'pulls'; at: string; from: string; repo: string; label: string; count: number; url: string };
-
-const burstDays = 7;
-
 /** Orders dotted release versions numerically, so 0.10.0 sorts above 0.9.0; a pre-release tag sorts below its release. */
 function compareVersions(a: string, b: string): number {
   const parse = (version: string) => {
@@ -310,22 +222,19 @@ function compareVersions(a: string, b: string): number {
   return left.pre.localeCompare(right.pre);
 }
 
+type Release = { kind: 'release'; at: string; work: WorkEntry; registry: PackageFacts['registry']; package: string; version: string; url: string };
+
 /**
- * Published package releases and merged, non-hidden, non-highlighted Contributions, newest first, for the home
- * page's "Recently shipped". Highlighted pulls already show as Contribution highlights, so they never repeat here.
+ * Published package releases and the shipped Contributions, newest first, for the home page's "Recently shipped".
  * One Work's releases on the same UTC day, such as a CLI and its plugin, show as one line: the higher version; on a
- * tie, the package named after the Work, else the newer release. Pulls to one Upstream under one label, merged
- * within 7 days of each other, show as one line too, dated by the newest merge and linked to the Handle's merged
- * pulls there on those days, so one burst of fixes cannot fill the list.
+ * tie, the package named after the Work, else the newer release.
  */
 export function recentlyShipped(
-  snapshot: Snapshot, works: readonly WorkEntry[], overrides: ContributionOverrides, limit: number, handle: string,
-): ShippedItem[] {
-  const releases: ShippedItem[] = works.flatMap(work => {
-    const facts = snapshot.works[work.id];
-    if (!facts) return [];
-    const byDay = new Map<string, ShippedItem & { kind: 'release' }>();
-    for (const pkg of facts.packages) {
+  works: readonly (WorkEntry & { facts: Pick<WorkFactsView, 'packages'> })[], shipped: readonly ShippedPulls[], limit: number,
+): (Release | ShippedPulls)[] {
+  const releases = works.flatMap(work => {
+    const byDay = new Map<string, Release>();
+    for (const pkg of work.facts.packages) {
       if (!pkg.published) continue;
       const item = { kind: 'release' as const, at: pkg.releasedAt, work, registry: pkg.registry, package: pkg.name, version: pkg.version, url: pkg.url };
       const day = item.at.slice(0, 10);
@@ -336,36 +245,5 @@ export function recentlyShipped(
     }
     return [...byDay.values()];
   });
-  const contributions: ShippedItem[] = upstreamGroups(snapshot.contributions, overrides).flatMap(group => {
-    const pulls = group.pulls.filter(pull => !pull.highlight && !pull.hidden).sort((a, b) => b.mergedAt.localeCompare(a.mergedAt));
-    // Only pulls under one label count together, so a line never says a pull touched what it did not.
-    const byLabel = new Map<string, UpstreamPull[]>();
-    for (const pull of pulls) byLabel.set(pull.label, [...byLabel.get(pull.label) ?? [], pull]);
-    return [...byLabel].flatMap(([label, labelled]) => {
-      // Newest first, a pull joins the current burst when it was merged within 7 days of the burst's oldest merge so far.
-      const bursts: UpstreamPull[][] = [];
-      for (const pull of labelled) {
-        const burst = bursts.at(-1);
-        const oldest = burst?.at(-1);
-        if (burst && oldest && Date.parse(oldest.mergedAt) - Date.parse(pull.mergedAt) <= burstDays * 86_400_000) burst.push(pull);
-        else bursts.push([pull]);
-      }
-      return bursts.map((burst): ShippedItem => {
-        const [newest] = burst as [UpstreamPull];
-        if (burst.length === 1) {
-          return { kind: 'contribution', at: newest.mergedAt, repo: group.repo, label, number: newest.number, title: newest.title, url: newest.url };
-        }
-        // GitHub's search for the burst's merge days (UTC) lists exactly its pulls, unless another of the Upstream's
-        // pulls merged on those days too, such as one under another label; then the link lists them all.
-        const days = { from: burst.at(-1)!.mergedAt, to: newest.mergedAt };
-        const inDays = (pull: UpstreamPull) => pull.mergedAt.slice(0, 10) >= days.from.slice(0, 10) && pull.mergedAt.slice(0, 10) <= days.to.slice(0, 10);
-        const exact = !group.pulls.some(pull => !burst.includes(pull) && inDays(pull));
-        return {
-          kind: 'pulls', at: newest.mergedAt, from: days.from, repo: group.repo, label, count: burst.length,
-          url: mergedPullsUrl(group.repo, handle, exact ? days : undefined),
-        };
-      });
-    });
-  });
-  return [...releases, ...contributions].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+  return [...releases, ...shipped].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
