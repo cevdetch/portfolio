@@ -29,12 +29,12 @@ export function newestFirst<T extends { start: string }>(entries: readonly T[]):
   return [...entries].sort((a, b) => b.start.localeCompare(a.start));
 }
 
-export function orderWorks(works: readonly WorkEntry[]): WorkEntry[] {
+export function orderWorks<T extends WorkEntry>(works: readonly T[]): T[] {
   const rank = (work: WorkEntry) => work.data.featured && work.data.order !== undefined ? work.data.order : Number.MAX_SAFE_INTEGER;
   return [...works].sort((a, b) => rank(a) - rank(b) || a.data.title.localeCompare(b.data.title));
 }
 
-export function featuredWorks(works: readonly WorkEntry[]): WorkEntry[] {
+export function featuredWorks<T extends WorkEntry>(works: readonly T[]): T[] {
   return orderWorks(works.filter(work => work.data.featured));
 }
 

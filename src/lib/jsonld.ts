@@ -1,6 +1,6 @@
 import { fullName, pageTitle } from '../data/profile.ts';
+import type { ResolvedWork } from '../data/resolve.ts';
 import type { WorkEntry } from '../data/validate.ts';
-import { publicRepo, type WorkFacts } from '../facts/schema.ts';
 import type { Profile } from '../schemas/profile.ts';
 import { techCategories, type Tech } from '../schemas/tech.ts';
 import * as shared from './structured-data.ts';
@@ -37,21 +37,20 @@ export function profilePageNode(profile: Profile) {
   return shared.profilePageNode({ url: site, name: pageTitle(profile) });
 }
 
-export function workNode(work: WorkEntry, facts: WorkFacts | undefined, techs: readonly Tech[]) {
+export function workNode(work: ResolvedWork) {
   const page = workPage(work);
   // A site is described by its own WebSite node, under the @id its home page gives it, so the two merge.
   if (work.data.kind === 'site' && work.data.site) {
     return { ...shared.websiteNode({ url: work.data.site, name: work.data.title, description: work.data.summary }), mainEntityOfPage: page };
   }
-  const repo = publicRepo(facts);
-  const languages = work.data.stack.map(id => techs.find(tech => tech.id === id)).filter(tech => tech?.category === 'language').map(tech => tech!.label);
+  const languages = work.techs.filter(tech => tech.category === 'language').map(tech => tech.label);
   return shared.softwareSourceCodeNode({
     url: page, name: work.data.title, description: work.data.summary,
     // Only a repository the Snapshot found public; schema.org has no natural field for "source private", so a
     // private Work simply has no codeRepository.
-    codeRepository: work.data.repo && repo ? `https://github.com/${work.data.repo}` : undefined,
+    codeRepository: work.facts.repoUrl,
     programmingLanguage: languages.length ? languages : undefined,
-    license: repo?.license ?? undefined,
+    license: work.facts.license,
     sameAs: work.data.site ? [work.data.site] : undefined,
   });
 }

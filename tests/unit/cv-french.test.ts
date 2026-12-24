@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildFrenchCv } from '../../src/cv/french.ts';
+import { buildFrenchCv as buildResolvedCv } from '../../src/cv/french.ts';
+import { resolvePortfolio } from '../../src/data/resolve.ts';
 import { validatePortfolio } from '../../src/data/validate.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
 
 const data = () => ({ ...fixturePortfolio(), facts: fixtureSnapshot() });
+const buildFrenchCv = (p: ReturnType<typeof data>, photo?: string) => buildResolvedCv(resolvePortfolio(p, p.facts), photo);
 const rules = { head: 92, total: 203 };
 
 test('the French CV takes its dates, links and levels from the shared data and its text from the overlay', () => {

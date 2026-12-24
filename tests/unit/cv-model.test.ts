@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildCv, escapeMarkdown, languagesLine, socialNetworks } from '../../src/cv/model.ts';
+import { buildCv as buildResolvedCv, escapeMarkdown, languagesLine, socialNetworks } from '../../src/cv/model.ts';
+import { resolvePortfolio } from '../../src/data/resolve.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
 
 const data = () => ({ ...fixturePortfolio(), facts: fixtureSnapshot() });
+// Each test edits the raw data first, so the join runs per build.
+const buildCv = (p: ReturnType<typeof data>, photo?: string) => buildResolvedCv(resolvePortfolio(p, p.facts), photo);
 const openSource = (cv: ReturnType<typeof buildCv>) => Object.entries(cv.cv.sections).find(([key]) => key.startsWith('Open Source'))?.[1];
 const pulls = (repo: string) => `https://github.com/${repo}/pulls?q=is%3Apr+is%3Amerged+author%3Acevdetch`;
 

@@ -9,7 +9,7 @@ import Layout from '../layouts/Layout.astro';
 import { fullName, pageTitle } from '../data/profile.ts';
 import { publicPortraitPath, readPortraitSize } from '../data/portrait.ts';
 import { loadPortfolio } from '../data/portfolio.ts';
-import { contributionHighlights, discussionLine, featuredWorks, homeMetrics, knowsAboutTechs, lighthouseNumber, metricDisplay, recentlyShipped, splitOnTitles, upstreamGroups, upstreamLabel, workFactsView } from '../data/views.ts';
+import { contributionHighlights, discussionLine, featuredWorks, homeMetrics, knowsAboutTechs, lighthouseNumber, metricDisplay, recentlyShipped, splitOnTitles, upstreamGroups, upstreamLabel } from '../data/views.ts';
 import { formatDay, formatDayRange, joinList } from '../lib/format.ts';
 import { graph, personNode, profilePageNode, websiteNode } from '../lib/jsonld.ts';
 import { statusMeanings } from '../schemas/work.ts';
@@ -23,10 +23,10 @@ const lighthouse = lighthouseNumber(data.works, data.facts);
 // The Person names the public/ copy only when it exists, with the dimensions read from the file.
 const portrait = await readPortraitSize(publicPortraitPath);
 const shipped = recentlyShipped(data.facts, data.works, data.contributions, 5, profile.handle);
-const icon = (id: string) => workFactsView(id, data.facts).icon;
+const icon = (id: string) => data.work(id).facts.icon;
 
 // The proof line names each proofWorks entry by title (validated); each becomes a link to its Work page.
-const proofWorks = profile.proofWorks.map(id => data.works.find(work => work.id === id)!);
+const proofWorks = profile.proofWorks.map(data.work);
 const proofLinks = new Map(proofWorks.map(work => [work.data.title, `/work/${work.id}/`] as const));
 const proofParts = splitOnTitles(profile.proof, proofWorks.map(work => work.data.title));
 
@@ -80,7 +80,7 @@ const numbers: NumberCell[] = [
     <Board id="featured" caption="Featured work" columns={['Work', 'What it is', 'Status']}>
       {featuredWorks(data.works).map(work => (
         <tr>
-          <td class="what"><WorkId id={work.id} title={work.data.title} icon={icon(work.id)} /></td>
+          <td class="what"><WorkId id={work.id} title={work.data.title} icon={work.facts.icon} /></td>
           <td>{work.data.tagline}</td>
           <td class="where">{work.data.kind} · {statusMeanings[work.data.status]}</td>
         </tr>

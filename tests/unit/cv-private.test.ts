@@ -7,9 +7,10 @@ import { stringify } from 'yaml';
 import { buildFrenchCv } from '../../src/cv/french.ts';
 import { buildCv } from '../../src/cv/model.ts';
 import { renderFullCv, withPrivateFields } from '../../src/cv/private.ts';
+import { resolvePortfolio } from '../../src/data/resolve.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
 
-const data = () => ({ ...fixturePortfolio(), facts: fixtureSnapshot() });
+const data = () => resolvePortfolio(fixturePortfolio(), fixtureSnapshot());
 const env = {
   CV_NAME: ' ', CV_PHONE: '+41791234567', CV_LOCATION: 'City', CV_FR_LOCATION: 'Ville', CV_EDUCATION_LOCATION: 'Campus',
   CV_FR_AVAILABILITY: 'Disponible.', CV_FR_PERSONAL: 'Exemple',

@@ -9,7 +9,12 @@ import {
 } from '../../src/lib/jsonld.ts';
 import { identity } from '../../src/lib/structured-data.ts';
 import { profileSchema } from '../../src/schemas/profile.ts';
+import { resolvePortfolio } from '../../src/data/resolve.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
+
+/** The fixture's Works joined to their Facts, or to none, as before a refresh has read them. */
+const joined = (facts = fixtureSnapshot()) => resolvePortfolio(fixturePortfolio(), facts);
+const unread = () => joined({ ...fixtureSnapshot(), works: {} });
 
 /** One field of a node, whatever its schema.org type. */
 const field = (node: object, key: string): unknown => (node as Record<string, unknown>)[key];
@@ -71,8 +76,7 @@ test('with a portrait, the Person image is an ImageObject at the stable URL, cap
 });
 
 test('a package Work is SoftwareSourceCode with Facts, described by its Work page', () => {
-  const { works, techs } = fixturePortfolio();
-  assert.deepEqual(workNode(works[0]!, fixtureSnapshot().works['deadhead'], techs), {
+  assert.deepEqual(workNode(joined().work('deadhead')), {
     '@type': 'SoftwareSourceCode', '@id': 'https://cevdet.ch/work/deadhead/#code',
     url: 'https://cevdet.ch/work/deadhead/', mainEntityOfPage: 'https://cevdet.ch/work/deadhead/',
     name: 'deadhead', description: 'Lints the HTML head against sourced rules.',
@@ -82,31 +86,27 @@ test('a package Work is SoftwareSourceCode with Facts, described by its Work pag
 });
 
 test('a site Work is that site\'s own WebSite, under the @id the site gives itself', () => {
-  const { works, techs } = fixturePortfolio();
-  assert.deepEqual(workNode(works[1]!, fixtureSnapshot().works['one'], techs), {
+  assert.deepEqual(workNode(joined().work('one')), {
     '@type': 'WebSite', '@id': 'https://one.cevdet.ch/#website', url: 'https://one.cevdet.ch/', name: 'One',
     description: 'The site that publishes the Writing.', publisher: owner, mainEntityOfPage: 'https://cevdet.ch/work/one/',
   });
 });
 
 test('a site Work without a site falls back to SoftwareSourceCode', () => {
-  const { works, techs } = fixturePortfolio();
-  const siteless = { ...works[1]!, data: { ...works[1]!.data, site: undefined } };
-  assert.equal(workNode(siteless, undefined, techs)['@type'], 'SoftwareSourceCode');
+  const one = unread().work('one');
+  assert.equal(workNode({ ...one, data: { ...one.data, site: undefined } })['@type'], 'SoftwareSourceCode');
 });
 
 test('a private repository is never named as the codeRepository', () => {
-  const { works, techs } = fixturePortfolio();
-  const privateTool = works.find(work => work.id === 'private-tool')!;
-  assert.equal(field(workNode(privateTool, fixtureSnapshot().works['private-tool'], techs), 'codeRepository'), undefined);
-  assert.equal(field(workNode(works[0]!, undefined, techs), 'codeRepository'), undefined);
-  assert.equal(field(workNode(works[0]!, undefined, techs), 'license'), undefined);
+  assert.equal(field(workNode(joined().work('private-tool')), 'codeRepository'), undefined);
+  const deadhead = workNode(unread().work('deadhead'));
+  assert.equal(field(deadhead, 'codeRepository'), undefined);
+  assert.equal(field(deadhead, 'license'), undefined);
 });
 
 test('a Work without a site does not have sameAs', () => {
-  const { works, techs } = fixturePortfolio();
-  const siteless = { ...works[0]!, data: { ...works[0]!.data, site: undefined } };
-  assert.equal(field(workNode(siteless, undefined, techs), 'sameAs'), undefined);
+  const deadhead = joined().work('deadhead');
+  assert.equal(field(workNode({ ...deadhead, data: { ...deadhead.data, site: undefined } }), 'sameAs'), undefined);
 });
 
 test('the breadcrumb trail runs Home, Work, the Work, and the BreadcrumbList follows it', () => {

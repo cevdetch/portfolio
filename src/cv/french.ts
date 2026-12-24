@@ -1,5 +1,5 @@
-import type { LoadedPortfolio } from '../data/portfolio.ts';
 import { fullName } from '../data/profile.ts';
+import type { LoadedPortfolio } from '../data/resolve.ts';
 import { fillCvLine } from '../data/views.ts';
 import { dates, projectName, skills, socialNetworks, type RenderCvDocument } from './model.ts';
 
@@ -25,7 +25,6 @@ function languagesLine(languages: LoadedPortfolio['profile']['languages'], names
  */
 export function buildFrenchCv(data: LoadedPortfolio, photo?: string): RenderCvDocument {
   const { profile, facts, frenchCv: fr } = data;
-  const works = new Map(data.works.map(work => [work.id, work]));
   return {
     cv: {
       name: fullName(profile),
@@ -52,13 +51,13 @@ export function buildFrenchCv(data: LoadedPortfolio, photo?: string): RenderCvDo
           };
         }),
         projets: fr.projects.map(project => {
-          const work = works.get(project.work)!;
+          const work = data.work(project.work);
           return {
-            name: projectName(work, facts), ...dates([work], facts), summary: project.summary,
+            name: projectName(work), ...dates([work]), summary: project.summary,
             highlights: project.highlights.map(text => fillCvLine(text, facts.works[work.id]).text),
           };
         }),
-        compétences: skills(fr.skills, data.techs),
+        compétences: skills(fr.skills, data.tech),
         langues: [languagesLine(profile.languages, fr.languages)],
         "Centres d'intérêt": fr.interests,
       },

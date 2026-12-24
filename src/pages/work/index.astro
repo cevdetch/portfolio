@@ -5,7 +5,7 @@ import WorkId from '../../components/WorkId.astro';
 import Layout from '../../layouts/Layout.astro';
 import { loadPortfolio } from '../../data/portfolio.ts';
 import { fullName, pageTitle } from '../../data/profile.ts';
-import { orderWorks, workFactsView } from '../../data/views.ts';
+import { orderWorks } from '../../data/views.ts';
 import { statusMeanings } from '../../schemas/work.ts';
 
 const data = await loadPortfolio();
@@ -20,7 +20,7 @@ const data = await loadPortfolio();
     <Board id="work" columns={['Work', 'What it is', 'Status']}>
       {orderWorks(data.works).map(work => (
         <tr>
-          <td class="what"><WorkId id={work.id} title={work.data.title} icon={workFactsView(work.id, data.facts).icon} /></td>
+          <td class="what"><WorkId id={work.id} title={work.data.title} icon={work.facts.icon} /></td>
           <td>{work.data.tagline}</td>
           <td class="where">{work.data.kind} · {statusMeanings[work.data.status]}</td>
         </tr>
