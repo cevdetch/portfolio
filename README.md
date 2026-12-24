@@ -53,7 +53,7 @@ CHROME_PATH=/path/to/chrome bun run lighthouse
 Cloudflare Pages settings to apply by hand in the dashboard:
 
 - Build command: `bun run build` (or `bun run verify`, whichever gate the Pages settings currently run)
-- Environment variable: `BUN_VERSION=1.4.5`
+- Environment variable: `BUN_VERSION=1.5.0`
 
 ## Story and Facts
 
