@@ -4,7 +4,7 @@ import { availabilityLine, fillBio, languageItem, languageLevels, otherWorkLine,
 import { resolvePortfolio } from '../../src/data/resolve.ts';
 import type { Portfolio } from '../../src/data/validate.ts';
 import { featuredWorks, fillCvLine, firstCitations, homeMetrics, inSourceOrder, knowsAboutTechs, lighthouseMethod, lighthouseNumber, metricDisplay, newestFirst, recentlyShipped, skillGroups, splitOnTitles, workFactsView } from '../../src/data/views.ts';
-import type { Snapshot } from '../../src/facts/schema.ts';
+import type { LighthouseFacts, Snapshot, WorkFacts } from '../../src/facts/schema.ts';
 import { formatDay, formatDayRange, formatMonth, formatMonthRange, joinList } from '../../src/lib/format.ts';
 import { techSchema } from '../../src/schemas/tech.ts';
 import { statusMeanings, workStatuses } from '../../src/schemas/work.ts';
@@ -197,8 +197,8 @@ test('a cvLine fills {pkgbuilds} from the Snapshot and reports what it cannot fi
 });
 
 test('{lighthouse} adds the perfect-score clause only when every Work in the entry scores 100 in all four categories', () => {
-  const perfect = { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-21T00:30:00.000Z' };
-  const scored = (lighthouse?: typeof perfect) => ({ packages: [], ...(lighthouse ? { lighthouse } : {}) });
+  const perfect: LighthouseFacts = { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-21T00:30:00.000Z' };
+  const scored = (lighthouse?: WorkFacts['lighthouse']) => ({ packages: [], ...(lighthouse ? { lighthouse } : {}) });
   const line = 'a reels-style feed in HTML and CSS alone{lighthouse}.';
   assert.deepEqual(fillCvLine(line, scored(perfect), [{ kind: 'template', facts: scored(perfect) }]),
     { text: 'a reels-style feed in HTML and CSS alone, its demo home page scoring 100 in all four mobile Lighthouse categories.', problems: [] });
@@ -211,8 +211,8 @@ test('{lighthouse} adds the perfect-score clause only when every Work in the ent
   const three = [...both, { kind: 'site' as const, facts: scored(perfect) }];
   assert.equal(fillCvLine(line, three[0]!.facts, three).text,
     "a reels-style feed in HTML and CSS alone, all 3 projects' home pages scoring 100 in all four mobile Lighthouse categories.");
-  // One score under 100 anywhere in the entry, or a Work never measured, drops the clause: a lower number is never printed.
-  for (const other of [scored({ ...perfect, seo: 92 }), scored({ ...perfect, performance: 99 }), scored()]) {
+  // One held site anywhere in the entry, or a Work never measured, drops the clause.
+  for (const other of [scored({ held: true, site: 'https://held.example/' }), scored()]) {
     assert.deepEqual(fillCvLine(line, both[0]!.facts, [both[0]!, { kind: 'template', facts: other }]),
       { text: 'a reels-style feed in HTML and CSS alone.', problems: [] });
   }
@@ -300,27 +300,33 @@ test('formatting', () => {
 
 test('workFactsView gives the Lighthouse scores of a Work with a site, linked to the live mobile analysis', () => {
   assert.deepEqual(workFactsView('deadhead', fixtureSnapshot(), { site: 'https://deadhead.cevdet.ch/' }).lighthouse, {
-    performance: 98, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-07T05:20:00.000Z',
+    performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-07T05:20:00.000Z',
     analysisUrl: 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fdeadhead.cevdet.ch%2F&form_factor=mobile',
   });
   assert.equal(workFactsView('deadhead', fixtureSnapshot(), { repo: 'cevdetch/deadhead' }).lighthouse, undefined);
+  const held = fixtureSnapshot();
+  held.works['deadhead']!.lighthouse = { held: true, site: 'https://deadhead.cevdet.ch/' };
+  assert.equal(workFactsView('deadhead', held, { site: 'https://deadhead.cevdet.ch/' }).lighthouse, undefined);
   assert.equal(workFactsView('astro-minimal-template', fixtureSnapshot(), { site: 'https://astro-minimal-template.pages.dev/' }).lighthouse, undefined);
 });
 
-test('the Lighthouse Number is the lowest mobile Performance score across the measured sites, linked to that site', () => {
+test('the Lighthouse Number speaks for every site with scores to show, linked to the first in Work order', () => {
   const p = fixturePortfolio();
   assert.deepEqual(lighthouseNumber(p.works, fixtureSnapshot()), {
-    value: '98', label: "lowest mobile Lighthouse Performance score of the 2 live sites' home pages",
+    value: '100', label: "lowest mobile Lighthouse Performance score of the 2 live sites' home pages",
     source: { label: 'PageSpeed Insights', url: 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fdeadhead.cevdet.ch%2F&form_factor=mobile' },
     // The oldest measurement among the sites, so the date never claims a site was measured later than it was.
     measuredAt: '2026-11-07T05:20:00.000Z',
   });
   const one = fixtureSnapshot();
-  delete one.works['deadhead']!.lighthouse;
-  // One site has no lowest: the label names the only one instead of counting it.
-  assert.equal(lighthouseNumber(p.works, one)?.label, "mobile Lighthouse Performance score of the only live site's home page");
+  one.works['deadhead']!.lighthouse = { held: true, site: 'https://deadhead.cevdet.ch/' };
+  // A held site is not spoken for, so the label counts it out in the open.
+  assert.equal(lighthouseNumber(p.works, one)?.label, "mobile Lighthouse Performance score of 1 of the 2 live sites' home pages");
   assert.equal(lighthouseNumber(p.works, one)?.measuredAt, '2026-11-07T05:21:00.000Z');
-  delete one.works['one']!.lighthouse;
+  // One site has no lowest: the label names the only one instead of counting it.
+  const only = p.works.filter(work => work.id === 'one');
+  assert.equal(lighthouseNumber(only, one)?.label, "mobile Lighthouse Performance score of the only live site's home page");
+  one.works['one']!.lighthouse = { held: true, site: 'https://one.cevdet.ch/' };
   assert.equal(lighthouseNumber(p.works, one), undefined);
 });
 

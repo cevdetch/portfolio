@@ -20,20 +20,22 @@ const packageFactsSchema = z.discriminatedUnion('published', [
   z.strictObject({ registry, name: z.string(), published: z.literal(true), version: z.string(), releasedAt: isoDateTime, url: httpsUrl }),
 ]);
 
-const score = z.number().int().min(0).max(100);
-
 // Five mobile PageSpeed Insights runs on the Work's site: performance from the best run, the other categories from
-// the median (see combineRuns). Published only as 100 in all four (see collectFacts). measuredAt is the best run's
+// the median (see combineRuns). A Snapshot holds 100 in all four or no scores at all. measuredAt is the best run's
 // fetch time, kept from the last refresh while the four scores stay the same. site is the URL measured, so scores
 // never carry over to a Work whose site has moved; scores recorded before it have none.
 const lighthouseFactsSchema = z.strictObject({
-  performance: score,
-  accessibility: score,
-  bestPractices: score,
-  seo: score,
+  performance: z.literal(100),
+  accessibility: z.literal(100),
+  bestPractices: z.literal(100),
+  seo: z.literal(100),
   measuredAt: isoDateTime,
   site: httpsUrl.optional(),
 });
+
+// Held: the site measured under 100 and has no earlier 100s to keep, so its pages show no scores. Recorded, so the
+// build can tell a held site from one no refresh has measured.
+const heldLighthouseSchema = z.strictObject({ held: z.literal(true), site: httpsUrl });
 
 const workFactsSchema = z.strictObject({
   repo: repoFactsSchema.optional(),
@@ -43,7 +45,7 @@ const workFactsSchema = z.strictObject({
   rules: z.strictObject({ total: z.number().int().positive(), head: z.number().int().nonnegative() }).optional(),
   // null: the site serves no /icon.svg, so the Work gets a monogram.
   icon: z.strictObject({ file: z.string().regex(/^icons\/[a-z0-9-]+\.svg$/), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).nullable().optional(),
-  lighthouse: lighthouseFactsSchema.optional(),
+  lighthouse: z.union([lighthouseFactsSchema, heldLighthouseSchema]).optional(),
 });
 
 const contributionSchema = z.strictObject({
@@ -74,4 +76,10 @@ export type Contribution = z.infer<typeof contributionSchema>;
 /** The repository Facts when the repository is public; undefined when it is private or absent. */
 export function publicRepo(facts: WorkFacts | undefined): PublicRepoFacts | undefined {
   return facts?.repo && !facts.repo.private ? facts.repo : undefined;
+}
+
+/** The Lighthouse scores to show; undefined when the site is held or was never measured. */
+export function shownLighthouse(facts: WorkFacts | undefined): LighthouseFacts | undefined {
+  const lighthouse = facts?.lighthouse;
+  return lighthouse && !('held' in lighthouse) ? lighthouse : undefined;
 }

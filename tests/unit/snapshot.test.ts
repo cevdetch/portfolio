@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { publicRepo, snapshotSchema } from '../../src/facts/schema.ts';
-import { describeChanges, lighthouseLabels, mergeSnapshot, stableJson } from '../../src/facts/snapshot.ts';
+import { publicRepo, snapshotSchema, type Snapshot } from '../../src/facts/schema.ts';
+import { describeChanges, mergeSnapshot, stableJson } from '../../src/facts/snapshot.ts';
 import { fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
 
 const later = new Date('2026-11-16T06:00:00.000Z');
@@ -90,17 +90,18 @@ test('describeChanges still names a Work or the contributions when only an unlis
   assert.deepEqual(describeChanges(previous, structuredClone(previous)), []);
 });
 
-test('describeChanges names each Lighthouse score that moved, and new or dropped scores', () => {
+test('describeChanges names a site measured, held or dropped, and nothing while a site stays as it was', () => {
   const previous = fixtureSnapshot();
   const next = structuredClone(previous);
-  next.works['deadhead']!.lighthouse = { ...previous.works['deadhead']!.lighthouse!, performance: 100, seo: 92, measuredAt: '2026-11-16T06:00:00.000Z' };
-  assert.deepEqual(describeChanges(previous, next), ['deadhead: Lighthouse performance 98 → 100', 'deadhead: Lighthouse SEO 100 → 92']);
-  delete next.works['deadhead']!.lighthouse;
-  next.works['astro-minimal-template']!.lighthouse = { performance: 100, accessibility: 100, bestPractices: 96, seo: 100, measuredAt: '2026-11-16T06:00:00.000Z' };
+  next.works['deadhead']!.lighthouse = { held: true, site: 'https://deadhead.cevdet.ch/' };
+  delete next.works['one']!.lighthouse;
+  next.works['astro-minimal-template']!.lighthouse = { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-16T06:00:00.000Z' };
   assert.deepEqual(describeChanges(previous, next), [
-    'astro-minimal-template: Lighthouse measured, performance 100, accessibility 100, best practices 96, SEO 100',
-    'deadhead: Lighthouse scores removed',
+    'astro-minimal-template: Lighthouse measured, 100 in all four categories',
+    'deadhead: Lighthouse held on deadhead.cevdet.ch, under 100 with no earlier scores to show',
+    'one: Lighthouse scores removed',
   ]);
+  assert.deepEqual(describeChanges(next, structuredClone(next)), []);
 });
 
 test('describeChanges names a site measured afresh, even with the same scores', () => {
@@ -108,19 +109,21 @@ test('describeChanges names a site measured afresh, even with the same scores', 
   const next = structuredClone(previous);
   next.works['one']!.lighthouse = { ...previous.works['one']!.lighthouse!, measuredAt: '2026-11-16T06:00:00.000Z', site: 'https://one.cevdet.ch/' };
   assert.deepEqual(describeChanges(previous, next), [
-    'one: Lighthouse measured on one.cevdet.ch, performance 100, accessibility 100, best practices 96, SEO 100',
+    'one: Lighthouse measured on one.cevdet.ch, 100 in all four categories',
   ]);
   const moved = structuredClone(next);
   moved.works['one']!.lighthouse!.site = 'https://one.example.dev/';
   assert.deepEqual(describeChanges(next, moved), [
-    'one: Lighthouse measured on one.example.dev, performance 100, accessibility 100, best practices 96, SEO 100',
+    'one: Lighthouse measured on one.example.dev, 100 in all four categories',
   ]);
 });
 
-test('the committed Snapshot publishes Lighthouse scores of 100 only', async () => {
-  const committed = snapshotSchema.parse(JSON.parse(await readFile(new URL('../../src/facts/snapshot.json', import.meta.url), 'utf8')));
-  const under = Object.entries(committed.works).flatMap(([id, { lighthouse }]) => lighthouse
-    ? lighthouseLabels.filter(([key]) => lighthouse[key] < 100).map(([key, label]) => `${id}: ${label} ${lighthouse[key]}`)
-    : []);
-  assert.deepEqual(under, []);
+test('a Snapshot holds Lighthouse scores of 100 or none, never a lower one', async () => {
+  const committed = JSON.parse(await readFile(new URL('../../src/facts/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
+  assert.equal(snapshotSchema.safeParse(committed).success, true);
+  const withLighthouse = (lighthouse: object) => snapshotSchema.safeParse({ ...fixtureSnapshot(), works: { one: { packages: [], lighthouse } } }).success;
+  const scores = { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-16T06:00:00.000Z' };
+  assert.equal(withLighthouse(scores), true);
+  assert.equal(withLighthouse({ ...scores, seo: 99 }), false);
+  assert.equal(withLighthouse({ held: true, site: 'https://one.cevdet.ch/' }), true);
 });

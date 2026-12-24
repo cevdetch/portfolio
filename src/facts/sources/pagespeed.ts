@@ -1,5 +1,3 @@
-import type { LighthouseFacts } from '../schema.ts';
-
 const PSI_API = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
 
 // Fact key → PageSpeed Insights category id, in the order the page lists them.
@@ -10,9 +8,11 @@ export interface LighthouseScores extends Record<Category, number> { fetchTime: 
 // Shortfalls name what cost a run its 100s, as `category: audit`, so a site that measures lower can be debugged.
 // Evidence is what the failing audits found, such as a console error's text or an issue's type, with its URL.
 export interface LighthouseRun extends LighthouseScores { shortfalls: string[]; evidence?: string[] }
+/** The runs of one site combined: any scores, before the refresh decides whether they are published or held. */
+export interface LighthouseMeasurement extends Record<Category, number> { measuredAt: string }
 // A well-formed answer from a run Lighthouse could not finish: the site keeps its last scores.
 export interface FailedRun { failed: string }
-type Measured = { facts: LighthouseFacts; shortfalls?: readonly string[]; evidence?: readonly string[] } | { skipped: string };
+type Measured = { facts: LighthouseMeasurement; shortfalls?: readonly string[]; evidence?: readonly string[] } | { skipped: string };
 export type MeasureLighthouse = (site: string) => Promise<Measured>;
 
 // PageSpeed Insights answers a repeated request from its cache for a minute or more, and its cache key holds the
@@ -123,7 +123,7 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floo
  * the first paint only ever slows a run, so the fastest run is the site's own speed, while a real regression slows
  * every run and still shows. measuredAt is the fetch time of the best run, the first on a tie.
  */
-export function combineRuns(runs: readonly LighthouseScores[]): LighthouseFacts {
+export function combineRuns(runs: readonly LighthouseScores[]): LighthouseMeasurement {
   if (runs.length === 0) throw new Error('Lighthouse: no runs to combine');
   const best = runs.reduce((top, run) => run.performance > top.performance ? run : top);
   return {
@@ -185,7 +185,7 @@ export function createPageSpeed(rawKey: string | undefined, fetcher: typeof fetc
     const facts = combineRuns(results);
     // The shortfalls of each category the Facts have under 100, with the share of runs each cost, so a one-off reads
     // differently from a steady failure.
-    const under = (Object.entries(categories) as [Category, string][]).filter(([key]) => facts[key] < 100).map(([, id]) => id);
+    const under = (Object.entries(categories) as [Category, string][]).filter(([category]) => facts[category] < 100).map(([, id]) => id);
     const counts = new Map<string, number>();
     for (const result of results) for (const shortfall of new Set(result.shortfalls)) counts.set(shortfall, (counts.get(shortfall) ?? 0) + 1);
     const shortfalls = [...counts].filter(([shortfall]) => under.includes(shortfall.split(':')[0]!))

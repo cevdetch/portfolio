@@ -1,14 +1,14 @@
 import type { ContributionOverrides } from '../schemas/contributions.ts';
 import type { PackageRef } from '../schemas/work.ts';
 import type { Client } from './client.ts';
-import type { Contribution, LighthouseFacts, RepoFacts, Snapshot, WorkFacts } from './schema.ts';
+import { shownLighthouse, type Contribution, type LighthouseFacts, type RepoFacts, type Snapshot, type WorkFacts } from './schema.ts';
 import { lighthouseLabels } from './snapshot.ts';
 import {
   contributionsQuery, countDiscussion, GITHUB_API, HANDLE, lastPage, toContribution, toPkgbuilds, toRepoFacts, toRuleCounts, toRuleFiles,
   type GhBlob, type GhComment, type GhCommit, type GhRelease, type GhRepo, type GhSearch, type GhTree,
 } from './sources/github.ts';
 import { checkSvg, sha256 } from './sources/icons.ts';
-import type { MeasureLighthouse } from './sources/pagespeed.ts';
+import type { LighthouseMeasurement, MeasureLighthouse } from './sources/pagespeed.ts';
 import { toAurFacts, toNpmFacts, type AurInfo, type NpmDoc } from './sources/registries.ts';
 
 export interface WorkSource { id: string; repo?: string; site?: string; packages: readonly PackageRef[]; pkgbuilds: boolean; rules?: boolean }
@@ -141,42 +141,46 @@ async function inPool<T, R>(items: readonly T[], size: number, run: (item: T) =>
   return results;
 }
 
-const perfect = (facts: LighthouseFacts) => lighthouseLabels.every(([key]) => facts[key] === 100);
+/** The measurement as Facts when it is 100 in all four categories, the only scores a page may show. */
+function toShown(measured: LighthouseMeasurement, site: string): LighthouseFacts | undefined {
+  if (!lighthouseLabels.every(([key]) => measured[key] === 100)) return undefined;
+  return { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: measured.measuredAt, site };
+}
 
 /**
- * Each site's Lighthouse Facts, published only as 100 in all four categories. A measurement under 100 is held: the
- * site keeps its last 100s and their date, or shows none, and the refresh reports the scores and the failing audits,
- * so the site gets fixed instead of the page showing the lower score. Unchanged 100s keep the date they were first
- * measured, so a quiet week leaves the Snapshot alone; a skipped measurement keeps the last 100s and their date, and
- * warns. Only scores measured on the Work's current site count as the last ones: a Work that moved is measured afresh,
- * and never shows the old site's.
+ * Each site's Lighthouse Facts, published only as 100 in all four categories. A measurement under 100 is never
+ * published: the site keeps its last 100s and their date, or is recorded as held, and the refresh reports the scores
+ * and the failing audits, so the site gets fixed instead of the page showing the lower score. Unchanged 100s keep the
+ * date they were first measured, so a quiet week leaves the Snapshot alone; a skipped measurement keeps what the last
+ * Snapshot had, held or not, and warns. Only what was measured on the Work's current site counts: a Work that moved
+ * is measured afresh, and never shows the old site's scores.
  */
-async function lighthouseFacts(sources: readonly (WorkSource & { site: string })[], options: CollectOptions): Promise<{ found: Map<string, LighthouseFacts>; held: string[] }> {
-  const found = new Map<string, LighthouseFacts>();
-  const held: string[] = [];
+async function lighthouseFacts(sources: readonly (WorkSource & { site: string })[], options: CollectOptions) {
+  const found = new Map<string, NonNullable<WorkFacts['lighthouse']>>();
+  const reports: string[] = [];
   const { lighthouse: measure, warn = console.warn } = options;
   const results = await inPool(sources, lighthouseConcurrency, async source => measure ? measure(source.site) : undefined);
   sources.forEach((source, index) => {
-    const earlier = options.previous?.works[source.id]?.lighthouse;
-    const here = earlier?.site === source.site ? earlier : undefined;
-    const before = here && perfect(here) ? here : undefined;
-    const kept = before ? 'keeping the last scores'
-      : here ? 'the last scores are under 100, so none are kept'
-      : earlier ? 'the last scores were measured on another site, so none are kept' : 'no earlier scores to keep';
+    const previous = options.previous?.works[source.id];
+    const moved = previous?.lighthouse !== undefined && previous.lighthouse.site !== source.site;
+    const last = moved ? undefined : previous?.lighthouse;
+    const shown = moved ? undefined : shownLighthouse(previous);
+    const kept = shown ? 'keeping the last scores'
+      : moved ? 'the last scores were measured on another site, so none are kept' : 'no earlier scores to keep';
     const result = results[index];
     if (result && 'facts' in result) {
-      if (perfect(result.facts)) {
-        found.set(source.id, before ?? { ...result.facts, site: source.site });
-        return;
-      }
-      const under = lighthouseLabels.filter(([key]) => result.facts[key] < 100).map(([key, label]) => `${label} ${result.facts[key]}`).join(', ');
-      held.push(`${source.id}: Lighthouse measured ${under} on ${source.site}, so it is not published; ${kept}. Failing audits: ${result.shortfalls?.join(', ') || 'none listed'}${result.evidence?.length ? `. Found: ${result.evidence.join('; ')}` : ''}`);
-    } else if (result) {
-      warn(`${source.id}: Lighthouse not measured (${result.skipped}); ${kept}`);
+      const { facts } = result;
+      const passed = toShown(facts, source.site);
+      found.set(source.id, shown ?? passed ?? { held: true, site: source.site });
+      if (passed) return;
+      const under = lighthouseLabels.filter(([key]) => facts[key] < 100).map(([key, label]) => `${label} ${facts[key]}`).join(', ');
+      reports.push(`${source.id}: Lighthouse measured ${under} on ${source.site}, so it is not published; ${kept}. Failing audits: ${result.shortfalls?.join(', ') || 'none listed'}${result.evidence?.length ? `. Found: ${result.evidence.join('; ')}` : ''}`);
+      return;
     }
-    if (before) found.set(source.id, before);
+    if (last) found.set(source.id, last);
+    if (result) warn(`${source.id}: Lighthouse not measured (${result.skipped}); ${kept}`);
   });
-  return { found, held };
+  return { found, reports };
 }
 
 export async function collectFacts(sources: readonly WorkSource[], client: Client, options: CollectOptions = {}): Promise<Collected> {
@@ -207,7 +211,7 @@ export async function collectFacts(sources: readonly WorkSource[], client: Clien
     works[source.id] = facts;
   }
   const sites = sources.filter((source): source is WorkSource & { site: string } => source.site !== undefined);
-  const { found, held } = await lighthouseFacts(sites, options);
+  const { found, reports } = await lighthouseFacts(sites, options);
   for (const [id, lighthouse] of found) works[id]!.lighthouse = lighthouse;
-  return { works, contributions: await contributions(client, new Set(options.highlights)), icons, held };
+  return { works, contributions: await contributions(client, new Set(options.highlights)), icons, held: reports };
 }

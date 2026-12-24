@@ -172,7 +172,8 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
     if (data.repo && facts.works[id] && !facts.works[id].repo) errors.push(`${at}: no repository Facts in the Snapshot; run bun run fetch-facts`);
     const sourced = data.repo || data.site || data.packages.length > 0 || data.pkgbuilds;
     if (sourced && !facts.works[id]) errors.push(`${at}: no Facts in the Snapshot; run bun run fetch-facts`);
-    // The Work page and the home Number show a site's scores; a site with none would quietly drop out of both.
+    // The Work page and the home Number show a site's scores; one no refresh has measured would quietly drop out of
+    // both. A held site passes: the Snapshot says why it has none.
     if (data.site && facts.works[id] && !facts.works[id].lighthouse) errors.push(`${at}: no Lighthouse Facts in the Snapshot; run bun run fetch-facts with PSI_API_KEY set`);
     // Scores from a site the Work has moved away from would be published, and linked, as the new site's.
     const measured = facts.works[id]?.lighthouse?.site;

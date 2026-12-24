@@ -1,4 +1,4 @@
-import { publicRepo, type LighthouseFacts, type Snapshot } from './schema.ts';
+import { publicRepo, type LighthouseFacts, type Snapshot, type WorkFacts } from './schema.ts';
 
 type Payload = Pick<Snapshot, 'works' | 'contributions'>;
 
@@ -31,15 +31,12 @@ export const lighthouseLabels: [keyof Omit<LighthouseFacts, 'measuredAt' | 'site
   ['performance', 'performance'], ['accessibility', 'accessibility'], ['bestPractices', 'best practices'], ['seo', 'SEO'],
 ];
 
-function lighthouseLines(id: string, before: LighthouseFacts | undefined, after: LighthouseFacts | undefined): string[] {
-  if (!before && !after) return [];
-  if (!after) return [`${id}: Lighthouse scores removed`];
-  // A site measured for the first time, or afresh after a move, lists every score: there is nothing to compare.
-  if (!before || before.site !== after.site) {
-    const where = after.site ? ` on ${new URL(after.site).host}` : '';
-    return [`${id}: Lighthouse measured${where}, ${lighthouseLabels.map(([key, label]) => `${label} ${after[key]}`).join(', ')}`];
-  }
-  return lighthouseLabels.filter(([key]) => before[key] !== after[key]).map(([key, label]) => `${id}: Lighthouse ${label} ${before[key]} → ${after[key]}`);
+function lighthouseLines(id: string, before: WorkFacts['lighthouse'], after: WorkFacts['lighthouse']): string[] {
+  if (!after) return before ? [`${id}: Lighthouse scores removed`] : [];
+  // Shown scores are always 100s, so on one site the only news is moving in or out of held.
+  if (before && before.site === after.site && 'held' in before === 'held' in after) return [];
+  const where = after.site ? ` on ${new URL(after.site).host}` : '';
+  return ['held' in after ? `${id}: Lighthouse held${where}, under 100 with no earlier scores to show` : `${id}: Lighthouse measured${where}, 100 in all four categories`];
 }
 
 export function describeChanges(previous: Snapshot | undefined, next: Snapshot): string[] {
