@@ -1,18 +1,12 @@
 import { readFile, readdir, realpath } from 'node:fs/promises';
 import { sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parse, parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
+import { parse } from 'parse5';
 import { parseDocument } from '../src/integrations/documents.ts';
+import { attr, elements, metaValues, sitemapLocations, text } from '../src/integrations/html-tree.ts';
 import { readBuildReceipt, type BuildReceipt } from '../src/integrations/receipt.ts';
 import { getGeneratedImageUrl, getSitemapUrl } from '../src/lib/seo.ts';
 
-type Node = DefaultTreeAdapterTypes.Node;
-type Element = DefaultTreeAdapterTypes.Element;
-function elements(node: Node): Element[] {
-  return 'childNodes' in node ? node.childNodes.flatMap(child => 'tagName' in child ? [child, ...elements(child)] : elements(child)) : [];
-}
-function attr(node: Element, name: string) { return node.attrs.find(value => value.name === name)?.value; }
-function text(node: Node): string { return 'value' in node ? node.value : 'childNodes' in node ? node.childNodes.map(text).join('') : ''; }
 function httpUrl(value: string, base?: string): URL {
   const url = base === undefined ? new URL(value) : new URL(value, base);
   if (!value.trim() || !['http:', 'https:'].includes(url.protocol)) throw new Error('Expected a nonblank HTTP(S) URL.');
@@ -32,8 +26,7 @@ async function verifyPage(page: BuildReceipt['pages'][number], receipt: BuildRec
   const head = tree.find(node => node.tagName === 'head');
   if (!head) throw new Error('Missing head.');
   const nodes = elements(head);
-  const values = (name: string) => nodes.filter(node => node.tagName === 'meta'
-    && (attr(node, 'name')?.toLowerCase() === name || attr(node, 'property')?.toLowerCase() === name)).map(node => attr(node, 'content') ?? '');
+  const values = (name: string) => metaValues(nodes, name);
   if (parsed.canonicalUrl !== undefined) {
     httpUrl(parsed.canonicalUrl, page.owned ? undefined : page.url);
     if (parsed.canonicalUrl.includes('#')) throw new Error('Canonical URL contains a fragment.');
@@ -71,11 +64,6 @@ async function verifyPage(page: BuildReceipt['pages'][number], receipt: BuildRec
   const { info } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true });
   if (info.width !== 1200 || info.height !== 630) throw new Error('Generated PNG must decode as 1200x630.');
 }
-function locations(xml: string, root: string): string[] {
-  const nodes = elements(parseFragment(xml));
-  if (!nodes.some(node => node.tagName === root)) throw new Error(`Expected ${root} XML.`);
-  return nodes.filter(node => node.tagName === 'loc').map(text);
-}
 async function verifyCrawlers(receipt: BuildReceipt) {
   const dir = new URL(receipt.outDir), site = new URL(receipt.site);
   const sitemap = getSitemapUrl(site, receipt.base);
@@ -87,14 +75,14 @@ async function verifyCrawlers(receipt: BuildReceipt) {
     if (xmlFiles.length) throw new Error('Stale sitemap XML for an empty selection.');
     return;
   }
-  const chunks = locations(await readFile(new URL('sitemap-index.xml', dir), 'utf8'), 'sitemapindex');
+  const chunks = sitemapLocations(await readFile(new URL('sitemap-index.xml', dir), 'utf8'), 'sitemapindex');
   if (!chunks.length || new Set(chunks).size !== chunks.length) throw new Error('Missing or duplicate sitemap chunks.');
   const files = new Set(['sitemap-index.xml']);
   const urls: string[] = [];
   for (const chunk of chunks) {
     const url = httpUrl(chunk), name = url.pathname.split('/').at(-1)!;
     if (!/^sitemap-\d+\.xml$/.test(name) || new URL(name, sitemap).href !== url.href) throw new Error('Sitemap chunk URL is outside the recorded output.');
-    files.add(name); urls.push(...locations(await readFile(new URL(name, dir), 'utf8'), 'urlset'));
+    files.add(name); urls.push(...sitemapLocations(await readFile(new URL(name, dir), 'utf8'), 'urlset'));
   }
   if (xmlFiles.some(name => !files.has(name)) || urls.length !== receipt.sitemapUrls.length
     || new Set(urls).size !== urls.length || urls.some(url => !receipt.sitemapUrls.includes(url))) {
