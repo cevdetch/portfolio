@@ -1,4 +1,4 @@
-import { publicRepo, type LighthouseFacts, type PackageFacts, type Snapshot, type WorkFacts } from '../facts/schema.ts';
+import { publicRepo, shownLighthouse, type LighthouseFacts, type PackageFacts, type Snapshot, type WorkFacts } from '../facts/schema.ts';
 import { analysisUrl, lighthouseRuns } from '../facts/sources/pagespeed.ts';
 import type { Profile } from '../schemas/profile.ts';
 import { techCategories, type Tech, type TechCategory } from '../schemas/tech.ts';
@@ -81,6 +81,7 @@ export interface WorkFactsView {
 export function workFactsView(id: string, snapshot: Snapshot, work?: Partial<Pick<Work, 'repo' | 'source' | 'site'>>): WorkFactsView {
   const facts = snapshot.works[id];
   const repo = publicRepo(facts);
+  const lighthouse = shownLighthouse(facts);
   return {
     packages: facts?.packages ?? [],
     ...(repo?.license ? { license: repo.license } : {}),
@@ -92,24 +93,21 @@ export function workFactsView(id: string, snapshot: Snapshot, work?: Partial<Pic
     ...(work?.repo && repo ? { repoUrl: `https://github.com/${work.repo}` } : {}),
     // Either the Story names the source private outright, or the Snapshot found a once-public repo now 404ing.
     ...(work?.source === 'private' || facts?.repo?.private ? { sourcePrivate: true as const } : {}),
-    ...(work?.site && facts?.lighthouse ? { lighthouse: { ...facts.lighthouse, analysisUrl: analysisUrl(work.site) } } : {}),
+    ...(work?.site && lighthouse ? { lighthouse: { ...lighthouse, analysisUrl: analysisUrl(work.site) } } : {}),
   };
 }
 
 export interface CvLineWork { kind?: Work['kind']; facts: WorkFacts | undefined }
 
-const isPerfect = (lighthouse: LighthouseFacts | undefined) => lighthouse !== undefined
-  && lighthouse.performance === 100 && lighthouse.accessibility === 100 && lighthouse.bestPractices === 100 && lighthouse.seo === 100;
 const pluralKinds: Partial<Record<Work['kind'], string>> = { app: 'apps', site: 'sites', package: 'packages', template: 'templates', tool: 'tools' };
 
 /**
  * ", its demo home page scoring 100 in all four mobile Lighthouse categories", said of every Work in the line's CV
- * entry ("both templates' demo home pages scoring…"), and only while each of them scores 100 in all four: otherwise
- * the clause is left out, so the sentence never prints a lower score. A Work never measured leaves it out too. The
- * scores are the home page's alone, and a template's site is its demo, so the clause says so.
+ * entry ("both templates' demo home pages scoring…"), and only while each of them has scores to show, which are always
+ * 100s: a held site or a Work never measured leaves the clause out. The scores are the home page's alone, and a template's site is its demo, so the clause says so.
  */
 function perfectLighthouse(group: readonly CvLineWork[]): string {
-  if (group.length === 0 || !group.every(work => isPerfect(work.facts?.lighthouse))) return '';
+  if (group.length === 0 || !group.every(work => shownLighthouse(work.facts))) return '';
   const kinds = new Set(group.map(work => work.kind));
   const [kind] = kinds;
   const noun = kinds.size === 1 && kind ? pluralKinds[kind] ?? 'projects' : 'projects';
@@ -181,26 +179,26 @@ export function lighthouseMethod(): string {
 }
 
 /**
- * The numbers strip's Lighthouse Number: the lowest mobile Performance score across the Works with a site, linked
- * to the live analysis of the lowest-scoring site (the first in Work order on a tie). Dated by the oldest
- * measurement among the sites, so the date never makes a score look newer than it is. Undefined when none is measured.
+ * The numbers strip's Lighthouse Number, linked to the live analysis of the first measured site in Work order. Shown
+ * scores are always 100s, so the lowest is 100; when a site is held, the label says how many sites it speaks for.
+ * Dated by the oldest measurement among the sites, so the date never makes a score look newer than it is. Undefined
+ * when no site has scores to show.
  */
 export function lighthouseNumber(works: readonly WorkEntry[], snapshot: Snapshot): HomeNumber | undefined {
-  const measured = orderWorks(works).flatMap(work => {
-    const lighthouse = snapshot.works[work.id]?.lighthouse;
-    return work.data.site && lighthouse ? [{ site: work.data.site, performance: lighthouse.performance, measuredAt: lighthouse.measuredAt }] : [];
-  });
-  const lowest = measured.reduce<(typeof measured)[number] | undefined>((low, item) => !low || item.performance < low.performance ? item : low, undefined);
-  if (!lowest) return undefined;
-  // One site has no lowest, so the label names the only one rather than counting it.
-  const label = measured.length === 1
-    ? "mobile Lighthouse Performance score of the only live site's home page"
-    : `lowest mobile Lighthouse Performance score of the ${measured.length} live sites' home pages`;
+  const sites = orderWorks(works).flatMap(({ id, data }) => data.site ? [{ site: data.site, lighthouse: shownLighthouse(snapshot.works[id]) }] : []);
+  const shown = sites.flatMap(({ site, lighthouse }) => lighthouse ? [{ ...lighthouse, site }] : []);
+  const [first] = shown;
+  if (!first) return undefined;
+  const label = shown.length < sites.length
+    ? `mobile Lighthouse Performance score of ${shown.length} of the ${sites.length} live sites' home pages`
+    // One site has no lowest, so the label names the only one rather than counting it.
+    : shown.length === 1 ? "mobile Lighthouse Performance score of the only live site's home page"
+    : `lowest mobile Lighthouse Performance score of the ${shown.length} live sites' home pages`;
   return {
-    value: String(lowest.performance),
+    value: String(first.performance),
     label,
-    source: { label: 'PageSpeed Insights', url: analysisUrl(lowest.site) },
-    measuredAt: measured.map(item => item.measuredAt).sort((a, b) => Date.parse(a) - Date.parse(b))[0]!,
+    source: { label: 'PageSpeed Insights', url: analysisUrl(first.site) },
+    measuredAt: shown.map(item => item.measuredAt).sort((a, b) => Date.parse(a) - Date.parse(b))[0]!,
   };
 }
 

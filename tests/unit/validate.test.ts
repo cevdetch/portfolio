@@ -348,6 +348,12 @@ test('a Work with a site needs Lighthouse Facts in the Snapshot', () => {
   assert.deepEqual(validatePortfolio(fixturePortfolio(), facts), ['work/one: no Lighthouse Facts in the Snapshot; run bun run fetch-facts with PSI_API_KEY set']);
 });
 
+test('a held site passes with no scores, so one site under 100 never blocks the other Facts', () => {
+  const facts = fixtureSnapshot();
+  facts.works['one']!.lighthouse = { held: true, site: 'https://one.cevdet.ch/' };
+  assert.deepEqual(validatePortfolio(fixturePortfolio(), facts), []);
+});
+
 test("a Work's Lighthouse Facts must be measured on its own site", () => {
   const facts = fixtureSnapshot();
   facts.works['one']!.lighthouse!.site = 'https://one.example.dev/';

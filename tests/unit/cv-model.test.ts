@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildCv as buildResolvedCv, escapeMarkdown, languagesLine, socialNetworks } from '../../src/cv/model.ts';
 import { resolvePortfolio } from '../../src/data/resolve.ts';
+import type { LighthouseFacts } from '../../src/facts/schema.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
 
 const data = () => ({ ...fixturePortfolio(), facts: fixtureSnapshot() });
@@ -106,7 +107,7 @@ test('a titled entry prints one cvLine per Work, from its first commit to its la
 
 test('a grouped line prints the perfect Lighthouse clause only while every Work in the entry scores 100 in all four', () => {
   const p = data();
-  const perfect = { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-21T00:30:00.000Z' };
+  const perfect: LighthouseFacts = { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-21T00:30:00.000Z' };
   p.cv.projects = [{ title: 'Astro templates', works: ['astro-minimal-template', 'deadhead'], optional: false }];
   p.works.find(work => work.id === 'deadhead')!.data.cvLine = 'an HTML head linter{lighthouse}.';
   p.works.find(work => work.id === 'deadhead')!.data.kind = 'template';
@@ -114,7 +115,7 @@ test('a grouped line prints the perfect Lighthouse clause only while every Work 
   p.facts.works['deadhead']!.lighthouse = perfect;
   const line = () => buildCv(p).cv.sections.projects[0]!['highlights']!.at(-1);
   assert.equal(line(), "[deadhead](https://github.com/cevdetch/deadhead): an HTML head linter, both templates' demo home pages scoring 100 in all four mobile Lighthouse categories.");
-  p.facts.works['astro-minimal-template']!.lighthouse = { ...perfect, accessibility: 97 };
+  p.facts.works['astro-minimal-template']!.lighthouse = { held: true, site: 'https://astro-minimal-template.pages.dev/' };
   assert.equal(line(), '[deadhead](https://github.com/cevdetch/deadhead): an HTML head linter.');
 });
 
