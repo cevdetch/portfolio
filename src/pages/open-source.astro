@@ -5,14 +5,13 @@ import WorkId from '../components/WorkId.astro';
 import Layout from '../layouts/Layout.astro';
 import { loadPortfolio } from '../data/portfolio.ts';
 import { fullName, pageTitle } from '../data/profile.ts';
-import { contributionSpan, contributionTotals, orderWorks, upstreamGroups } from '../data/views.ts';
+import { orderWorks } from '../data/views.ts';
 import { formatDay, formatMonth } from '../lib/format.ts';
 
 const data = await loadPortfolio();
 const packageWorks = orderWorks(data.works).filter(({ facts }) => facts.packages.length > 0 || facts.pkgbuildCount !== undefined);
-const groups = upstreamGroups(data.facts.contributions, data.contributions);
-const totals = contributionTotals(groups);
-const span = contributionSpan(data.facts.contributions, data.contributions, data.facts.refreshedAt, true);
+const { groups, listed } = data.contributions;
+const { span } = listed;
 ---
 
 <Layout title={pageTitle(data.profile, 'Open source: packages and merged fixes')} description={`The packages ${fullName(data.profile)} publishes, from npm tools to Arch Linux PKGBUILDs, and the fixes accepted into other open-source projects such as Immich and Starlight.`}>
@@ -41,7 +40,7 @@ const span = contributionSpan(data.facts.contributions, data.contributions, data
 
     <section class="block" aria-labelledby="contributions">
       <h2 id="contributions">Contributions</h2>
-      <p class="summary">{totals.pulls} merged pull requests to {totals.upstreams} upstream repositories{span && `, ${formatMonth(span.from)} to ${span.ongoing ? 'present' : formatMonth(span.to)}`}.</p>
+      <p class="summary">{listed.pulls} merged pull requests to {listed.upstreams} upstream repositories{span && `, ${formatMonth(span.from)} to ${span.ongoing ? 'present' : formatMonth(span.to)}`}.</p>
       {/* One board, a row group per Upstream: the repository, the Techs and Works its fixes touch, then its pulls. */}
       <table class="board grouped" aria-labelledby="contributions">
         <thead><tr><th scope="col">Merged</th><th scope="col">Pull request</th></tr></thead>

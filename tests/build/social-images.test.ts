@@ -36,7 +36,7 @@ async function consumer(t: { after(fn: () => Promise<void>): void }, options: { 
   // data/site-profile.ts and content/profile.yaml come along because Layout.astro renders them.
   const frame = ['SiteHeader', 'SiteFooter', 'Mark', 'SchemeToggle', 'Icon', 'Key', 'Contact'].map(name => `components/${name}.astro`);
   for (const path of ['lib', 'integrations', 'layouts', ...frame, 'styles', 'assets', 'config.ts', 'brand.json', 'schemas',
-    'facts', 'data/validate.ts', 'data/resolve.ts', 'data/story-lint.ts', 'data/views.ts', 'data/profile.ts', 'data/site-profile.ts',
+    'facts', 'data/validate.ts', 'data/resolve.ts', 'data/contributions.ts', 'data/story-lint.ts', 'data/views.ts', 'data/profile.ts', 'data/site-profile.ts',
     'data/screenshots.ts', 'data/portrait.ts', 'content/profile.yaml', 'gates']) {
     await cp(new URL(`../../src/${path}`, import.meta.url), new URL(`src/${path}`, fixture.root), { recursive: true });
   }

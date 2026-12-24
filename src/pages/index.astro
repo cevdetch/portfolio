@@ -9,20 +9,19 @@ import Layout from '../layouts/Layout.astro';
 import { fullName, pageTitle } from '../data/profile.ts';
 import { publicPortraitPath, readPortraitSize } from '../data/portrait.ts';
 import { loadPortfolio } from '../data/portfolio.ts';
-import { contributionHighlights, discussionLine, featuredWorks, homeMetrics, knowsAboutTechs, lighthouseNumber, metricDisplay, recentlyShipped, splitOnTitles, upstreamGroups, upstreamLabel } from '../data/views.ts';
+import { discussionLine } from '../data/contributions.ts';
+import { featuredWorks, homeMetrics, knowsAboutTechs, lighthouseNumber, metricDisplay, recentlyShipped, splitOnTitles } from '../data/views.ts';
 import { formatDay, formatDayRange, joinList } from '../lib/format.ts';
 import { graph, personNode, profilePageNode, websiteNode } from '../lib/jsonld.ts';
 import { statusMeanings } from '../schemas/work.ts';
 
 const data = await loadPortfolio();
-const { profile } = data;
-const groups = upstreamGroups(data.facts.contributions, data.contributions);
-const highlights = contributionHighlights(groups);
+const { profile, contributions } = data;
 const liveSites = data.works.filter(work => work.data.site);
 const lighthouse = lighthouseNumber(data.works, data.facts);
 // The Person names the public/ copy only when it exists, with the dimensions read from the file.
 const portrait = await readPortraitSize(publicPortraitPath);
-const shipped = recentlyShipped(data.facts, data.works, data.contributions, 5, profile.handle);
+const shipped = recentlyShipped(data.works, contributions.shipped, 5);
 const icon = (id: string) => data.work(id).facts.icon;
 
 // The proof line names each proofWorks entry by title (validated); each becomes a link to its Work page.
@@ -37,7 +36,7 @@ const numbers: NumberCell[] = [
 ---
 
 <Layout title={pageTitle(profile)} description={profile.headline}
-  jsonLd={graph(profilePageNode(profile), personNode(profile, knowsAboutTechs(data.techs, data.works, data.contributions), portrait), websiteNode(profile))}>
+  jsonLd={graph(profilePageNode(profile), personNode(profile, knowsAboutTechs(data.techs, data.works, contributions.groups), portrait), websiteNode(profile))}>
   <Station>
     <h1>{fullName(profile)}</h1>
     {/* The specialisation reads as three destinations; none breaks inside itself. */}
@@ -91,7 +90,7 @@ const numbers: NumberCell[] = [
     </Board>
 
     <Board id="open-source" caption="Open source" columns={['Upstream', 'Merged', 'Review']}>
-      {highlights.map(({ group, pull }) => (
+      {contributions.highlights.map(({ group, pull }) => (
         <tr>
           <td class="what"><a href={group.url}>{pull.label}</a></td>
           <td><a href={pull.url}>#{pull.number}</a> {pull.title}{pull.note && <> ({pull.note})</>}</td>
@@ -99,8 +98,8 @@ const numbers: NumberCell[] = [
         </tr>
       ))}
       <ul slot="after" class="themes">
-        {data.contributions.themes.map(theme => (
-          <li><a href="/open-source/">{theme.lead} {joinList(theme.upstreams.map(repo => upstreamLabel(repo, data.contributions)), 'and')}{theme.note ? `, ${theme.note}` : ''}.</a></li>
+        {contributions.themes.map(theme => (
+          <li><a href="/open-source/">{theme.lead} {joinList(theme.upstreams.map(upstream => upstream.label), 'and')}{theme.note ? `, ${theme.note}` : ''}.</a></li>
         ))}
       </ul>
     </Board>

@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { availabilityLine, fillBio, languageItem, languageLevels, otherWorkLine, pageTitle, placementLine, socialUsername, workPageTitle } from '../../src/data/profile.ts';
-import { contributionHighlights, contributionSpan, discussionLine, contributionTotals, featuredWorks, fillCvLine, firstCitations, homeMetrics, inSourceOrder, knowsAboutTechs, lighthouseMethod, lighthouseNumber, mergedPullsUrl, metricDisplay, newestFirst, recentlyShipped, skillGroups, splitOnTitles, upstreamGroups, upstreamLabel, workFactsView } from '../../src/data/views.ts';
+import { resolvePortfolio } from '../../src/data/resolve.ts';
+import type { Portfolio } from '../../src/data/validate.ts';
+import { featuredWorks, fillCvLine, firstCitations, homeMetrics, inSourceOrder, knowsAboutTechs, lighthouseMethod, lighthouseNumber, metricDisplay, newestFirst, recentlyShipped, skillGroups, splitOnTitles, workFactsView } from '../../src/data/views.ts';
+import type { Snapshot } from '../../src/facts/schema.ts';
 import { formatDay, formatDayRange, formatMonth, formatMonthRange, joinList } from '../../src/lib/format.ts';
 import { techSchema } from '../../src/schemas/tech.ts';
 import { statusMeanings, workStatuses } from '../../src/schemas/work.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
+
+const shippedFrom = (p: Portfolio, snapshot: Snapshot, limit: number) => {
+  const { works, contributions } = resolvePortfolio(p, snapshot);
+  return recentlyShipped(works, contributions.shipped, limit);
+};
 
 test('skills group by category in registry order, without apps, with evidence', () => {
   const p = fixturePortfolio();
@@ -46,53 +54,6 @@ test('regex characters in a title match only themselves', () => {
 
 test('a title inside another word does not split', () => {
   assert.deepEqual(splitOnTitles('Undeadheaded deadheads.', ['deadhead']), ['Undeadheaded deadheads.']);
-});
-
-test('Upstreams: Story order first, then PR count, then name; hidden pulls stay listed, flagged', () => {
-  const p = fixturePortfolio();
-  const groups = upstreamGroups(fixtureSnapshot().contributions, p.contributions);
-  assert.deepEqual(groups.map(g => [g.repo, g.pulls.length]), [['withastro/astro', 2], ['sveltejs/svelte', 1]]);
-  assert.equal(groups[0]!.pulls.find(pull => pull.number === 101)?.highlight, true);
-  p.contributions.upstreams[0]!.pulls['102'] = { hidden: true, highlight: false };
-  const flagged = upstreamGroups(fixtureSnapshot().contributions, p.contributions);
-  // /open-source/ lists every merged pull; hidden only keeps one off the home page.
-  assert.deepEqual(flagged.map(g => [g.repo, g.pulls.length]), [['withastro/astro', 2], ['sveltejs/svelte', 1]]);
-  assert.deepEqual(flagged[0]!.pulls.map(pull => [pull.number, pull.hidden]), [[102, true], [101, false]]);
-});
-
-test('contribution totals count every listed pull, hidden ones included, and each Upstream once', () => {
-  const p = fixturePortfolio();
-  assert.deepEqual(contributionTotals(upstreamGroups(fixtureSnapshot().contributions, p.contributions)), { pulls: 3, upstreams: 2 });
-  p.contributions.upstreams[1]!.pulls['7'] = { hidden: true, highlight: false };
-  assert.deepEqual(contributionTotals(upstreamGroups(fixtureSnapshot().contributions, p.contributions)), { pulls: 3, upstreams: 2 });
-  assert.deepEqual(contributionTotals([]), { pulls: 0, upstreams: 0 });
-});
-
-test('the merge span runs from the first to the last non-hidden merged pull, ongoing under 90 days after the refresh', () => {
-  const p = fixturePortfolio();
-  const snapshot = fixtureSnapshot();
-  assert.deepEqual(contributionSpan(snapshot.contributions, p.contributions, snapshot.refreshedAt),
-    { from: '2026-06-24T12:35:44Z', to: '2026-07-01T08:22:12Z', ongoing: false });
-  assert.equal(contributionSpan(snapshot.contributions, p.contributions, '2026-09-28T08:22:12Z')?.ongoing, true);
-  assert.equal(contributionSpan(snapshot.contributions, p.contributions, '2026-09-29T08:22:12Z')?.ongoing, false);
-  p.contributions.upstreams[0]!.pulls['101'] = { hidden: true, highlight: false };
-  assert.equal(contributionSpan(snapshot.contributions, p.contributions, snapshot.refreshedAt)?.from, '2026-06-30T10:00:00Z');
-  // /open-source/ dates the same pulls it lists and counts, hidden ones included.
-  assert.equal(contributionSpan(snapshot.contributions, p.contributions, snapshot.refreshedAt, true)?.from, '2026-06-24T12:35:44Z');
-  assert.equal(contributionSpan([], p.contributions, snapshot.refreshedAt), undefined);
-});
-
-test("Contribution highlights follow their own pinned order, never the Upstream group's order", () => {
-  const p = fixturePortfolio();
-  p.contributions.upstreams[0]!.pulls['101'] = { hidden: false, highlight: true, order: 2 };
-  p.contributions.upstreams.push({ repo: 'sveltejs/svelte', order: undefined, techs: [], works: [], pulls: { '7': { hidden: false, highlight: true, order: 1 } } });
-  const groups = upstreamGroups(fixtureSnapshot().contributions, p.contributions);
-  // withastro/astro (Story order 1) would sort first by group order; the pinned highlight order puts svelte first instead.
-  assert.deepEqual(contributionHighlights(groups).map(h => [h.group.repo, h.pull.number]), [['sveltejs/svelte', 7], ['withastro/astro', 101]]);
-});
-
-test('an Upstream links to the merged pulls by the Handle, never to a count', () => {
-  assert.equal(mergedPullsUrl('withastro/astro', 'cevdetch'), 'https://github.com/withastro/astro/pulls?q=is%3Apr+is%3Amerged+author%3Acevdetch');
 });
 
 test('page titles credit the full name; the home page leads with it and the job title', () => {
@@ -264,12 +225,6 @@ test('the numbers strip prefers a short headline, falling back to the full value
     { value: '203', label: 'sourced lint rules in deadhead' });
 });
 
-test('an Upstream label comes from the base Upstreams entry, or falls back to the repo id', () => {
-  const p = fixturePortfolio();
-  assert.equal(upstreamLabel('withastro/astro', p.contributions), 'Astro');
-  assert.equal(upstreamLabel('unknown/unknown', p.contributions), 'unknown/unknown');
-});
-
 test("homeMetrics resolves each pin to its Work's Metric, by label", () => {
   const p = fixturePortfolio();
   assert.deepEqual(homeMetrics(p.profile.homeMetrics, p.works), [{ work: p.works[0], metric: p.works[0]!.data.metrics[0] }]);
@@ -278,10 +233,12 @@ test("homeMetrics resolves each pin to its Work's Metric, by label", () => {
 test('Recently shipped merges published releases and merged Contributions, newest first, limited', () => {
   const p = fixturePortfolio();
   const snapshot = fixtureSnapshot();
-  const shipped = recentlyShipped(snapshot, p.works, p.contributions, 3, 'cevdetch');
+  const shipped = shippedFrom(p, snapshot, 3);
   assert.deepEqual(shipped.map(item => item.kind), ['release', 'contribution', 'contribution']);
-  assert.deepEqual(shipped[0], {
-    kind: 'release', at: '2026-10-20T10:00:00.000Z', work: p.works[0], registry: 'npm', package: 'deadhead', version: '0.3.1',
+  const [release] = shipped;
+  assert.equal(release?.kind === 'release' && release.work.id, 'deadhead');
+  assert.deepEqual({ ...release, work: undefined }, {
+    kind: 'release', at: '2026-10-20T10:00:00.000Z', work: undefined, registry: 'npm', package: 'deadhead', version: '0.3.1',
     url: 'https://www.npmjs.com/package/deadhead',
   });
   assert.deepEqual(shipped.slice(1).map(item => item.kind === 'contribution' ? [item.at, item.number] : []), [
@@ -294,7 +251,7 @@ test('Recently shipped drops hidden Contributions and unpublished packages', () 
   const p = fixturePortfolio();
   const snapshot = fixtureSnapshot();
   p.contributions.upstreams[0]!.pulls['102'] = { hidden: true, highlight: false };
-  const shipped = recentlyShipped(snapshot, p.works, p.contributions, 10, 'cevdetch');
+  const shipped = shippedFrom(p, snapshot, 10);
   assert.ok(!shipped.some(item => item.kind === 'contribution' && item.number === 102));
   assert.equal(shipped.filter(item => item.kind === 'release').length, 1);
   // Only svelte#7 remains a Contribution: astro#101 is highlighted (excluded below) and astro#102 is hidden.
@@ -312,95 +269,18 @@ test('Recently shipped shows two same-day releases of one Work as one line, with
     npm('eslint-plugin-deadhead', '0.10.0', '2026-10-20T19:35:35.071Z'),
     npm('deadhead-old', '0.9.0', '2026-10-19T23:59:00.000Z'),
   ];
-  const releases = recentlyShipped(snapshot, p.works, p.contributions, 10, 'cevdetch').flatMap(item => item.kind === 'release' ? [[item.package, item.version, item.at]] : []);
+  const releases = shippedFrom(p, snapshot, 10).flatMap(item => item.kind === 'release' ? [[item.package, item.version, item.at]] : []);
   assert.deepEqual(releases, [
     ['eslint-plugin-deadhead', '0.10.0', '2026-10-20T19:35:35.071Z'],
     ['deadhead-old', '0.9.0', '2026-10-19T23:59:00.000Z'],
   ]);
   // Equal versions keep the package named after the Work, even when the plugin was published later.
   snapshot.works['deadhead']!.packages[1] = npm('eslint-plugin-deadhead', '0.3.1', '2026-10-20T19:39:35.071Z');
-  const named = () => recentlyShipped(snapshot, p.works, p.contributions, 10, 'cevdetch').flatMap(item => item.kind === 'release' ? [item.package] : []);
+  const named = () => shippedFrom(p, snapshot, 10).flatMap(item => item.kind === 'release' ? [item.package] : []);
   assert.deepEqual(named(), ['deadhead', 'deadhead-old']);
   // With neither named after the Work, equal versions keep the newer release.
   snapshot.works['deadhead']!.packages[0] = npm('deadhead-cli', '0.3.1', '2026-10-20T19:37:08.506Z');
   assert.deepEqual(named(), ['eslint-plugin-deadhead', 'deadhead-old']);
-});
-
-test('a highlight cites its review discussion only from three comments up', () => {
-  assert.equal(discussionLine({ comments: 13 }), '13 comments in review');
-  assert.equal(discussionLine({ comments: 3 }), '3 comments in review');
-  assert.equal(discussionLine({ comments: 2 }), undefined);
-  assert.equal(discussionLine(undefined), undefined);
-});
-
-test('Recently shipped collapses pulls to one Upstream merged within 7 days of each other, dated by the newest', () => {
-  const p = fixturePortfolio();
-  const snapshot = fixtureSnapshot();
-  const pull = (number: number, mergedAt: string) => ({
-    upstream: 'withastro/astro', number, title: `Fix ${number}`, url: `https://github.com/withastro/astro/pull/${number}`, mergedAt,
-  });
-  // astro#102 (1 July) chains to #103 (25 June) and #104 (19 June); #105 (11 June) is 8 days older and stands alone.
-  snapshot.contributions.push(pull(103, '2026-06-25T09:00:00Z'), pull(104, '2026-06-19T09:00:00Z'), pull(105, '2026-06-11T08:00:00Z'));
-  const shipped = recentlyShipped(snapshot, p.works, p.contributions, 10, 'cevdetch').filter(item => item.kind !== 'release');
-  assert.deepEqual(shipped, [
-    {
-      kind: 'pulls', at: '2026-07-01T08:22:12Z', from: '2026-06-19T09:00:00Z', repo: 'withastro/astro', label: 'Astro', count: 3,
-      url: 'https://github.com/withastro/astro/pulls?q=is%3Apr+is%3Amerged+author%3Acevdetch',
-    },
-    { kind: 'contribution', at: '2026-06-30T10:00:00Z', repo: 'sveltejs/svelte', label: 'Svelte', number: 7, title: 'Fix a typo', url: 'https://github.com/sveltejs/svelte/pull/7' },
-    { kind: 'contribution', at: '2026-06-11T08:00:00Z', repo: 'withastro/astro', label: 'Astro', number: 105, title: 'Fix 105', url: 'https://github.com/withastro/astro/pull/105' },
-  ]);
-});
-
-test('a pull labelled by what it touched shows under its own label, and only pulls sharing a label collapse', () => {
-  const p = fixturePortfolio();
-  const snapshot = fixtureSnapshot();
-  const pull = (number: number, mergedAt: string) => ({
-    upstream: 'withastro/astro', number, title: `Fix ${number}`, url: `https://github.com/withastro/astro/pull/${number}`, mergedAt,
-  });
-  // #103 falls inside the burst of #102 and #104 by date, but touched only test fixtures.
-  snapshot.contributions.push(pull(103, '2026-06-28T09:00:00Z'), pull(104, '2026-06-26T09:00:00Z'));
-  p.contributions.upstreams[0]!.pulls['103'] = { hidden: false, highlight: false, label: 'Astro test fixtures' };
-  const shipped = recentlyShipped(snapshot, p.works, p.contributions, 10, 'cevdetch')
-    .flatMap(item => item.kind === 'release' || item.repo !== 'withastro/astro' ? [] : [[item.kind, item.label, item.kind === 'pulls' ? item.count : item.number]]);
-  assert.deepEqual(shipped, [
-    ['pulls', 'Astro', 2],
-    ['contribution', 'Astro test fixtures', 103],
-  ]);
-  const groups = upstreamGroups(snapshot.contributions, p.contributions);
-  assert.deepEqual(groups[0]!.pulls.map(item => [item.number, item.label]), [[102, 'Astro'], [101, 'Astro'], [103, 'Astro test fixtures'], [104, 'Astro']]);
-});
-
-test("a burst links to GitHub's search for its merge days, unless another pull merged on those days", () => {
-  const p = fixturePortfolio();
-  const snapshot = fixtureSnapshot();
-  const pull = (number: number, mergedAt: string) => ({
-    upstream: 'withastro/astro', number, title: `Fix ${number}`, url: `https://github.com/withastro/astro/pull/${number}`, mergedAt,
-  });
-  // Without the highlighted #101 (24 June), only the burst's own pulls merged between 19 June and 1 July.
-  snapshot.contributions = snapshot.contributions.filter(item => item.number !== 101);
-  snapshot.contributions.push(pull(103, '2026-06-25T09:00:00Z'), pull(104, '2026-06-19T23:30:00Z'));
-  const burstUrl = () => recentlyShipped(snapshot, p.works, p.contributions, 10, 'cevdetch').flatMap(item => item.kind === 'pulls' ? [item.url] : []);
-  assert.deepEqual(burstUrl(), ['https://github.com/withastro/astro/pulls?q=is%3Apr+is%3Amerged+author%3Acevdetch+merged%3A2026-06-19..2026-07-01']);
-  // A pull under another label merged inside the range would show in the search, so the link drops the dates.
-  snapshot.contributions.push(pull(105, '2026-06-22T09:00:00Z'));
-  p.contributions.upstreams[0]!.pulls['105'] = { hidden: false, highlight: false, label: 'Astro test fixtures' };
-  assert.deepEqual(burstUrl(), ['https://github.com/withastro/astro/pulls?q=is%3Apr+is%3Amerged+author%3Acevdetch']);
-});
-
-test('Contribution highlights skip hidden pulls', () => {
-  const p = fixturePortfolio();
-  p.contributions.upstreams[0]!.pulls['101'] = { hidden: true, highlight: true };
-  assert.deepEqual(contributionHighlights(upstreamGroups(fixtureSnapshot().contributions, p.contributions)), []);
-});
-
-test('Recently shipped excludes highlighted pulls, so the same PR never shows twice on home', () => {
-  const p = fixturePortfolio();
-  const snapshot = fixtureSnapshot();
-  // The fixture marks astro#101 as a highlight; it must never also appear in Recently shipped.
-  const shipped = recentlyShipped(snapshot, p.works, p.contributions, 10, 'cevdetch');
-  assert.ok(!shipped.some(item => item.kind === 'contribution' && item.number === 101));
-  assert.deepEqual(shipped.flatMap(item => item.kind === 'contribution' ? [item.number] : []), [102, 7]);
 });
 
 test('a day range names the shared month and year once', () => {
@@ -467,16 +347,16 @@ test('AI skills show on /skills/, but reach knowsAbout only where a Work uses th
   p.works[0]!.data.stack.push('llms-txt');
   const ai = skillGroups(techs, p.works).find(group => group.category === 'ai');
   assert.deepEqual(ai?.techs.map(t => [t.tech.id, t.works.map(w => w.id)]), [['llms-txt', ['deadhead']], ['llm-integration', []]]);
-  assert.deepEqual(knowsAboutTechs(techs, p.works, p.contributions).map(tech => tech.id), ['typescript', 'astro', 'llms-txt']);
+  assert.deepEqual(knowsAboutTechs(techs, p.works, p.contributions.upstreams).map(tech => tech.id), ['typescript', 'astro', 'llms-txt']);
 });
 
 test('knowsAbout keeps the skills, but desktop entries only where a Work or a Contribution uses them', () => {
   const p = fixturePortfolio();
   // Sway is a desktop entry no fixture Work uses, so it stays on /skills/ and /uses/ but leaves knowsAbout.
-  assert.deepEqual(knowsAboutTechs(p.techs, p.works, p.contributions).map(tech => tech.id), ['typescript', 'astro']);
+  assert.deepEqual(knowsAboutTechs(p.techs, p.works, p.contributions.upstreams).map(tech => tech.id), ['typescript', 'astro']);
   p.works[0]!.data.stack.push('sway');
-  assert.deepEqual(knowsAboutTechs(p.techs, p.works, p.contributions).map(tech => tech.id), ['typescript', 'astro', 'sway']);
+  assert.deepEqual(knowsAboutTechs(p.techs, p.works, p.contributions.upstreams).map(tech => tech.id), ['typescript', 'astro', 'sway']);
   p.works[0]!.data.stack.pop();
   p.contributions.upstreams[1]!.techs.push('sway');
-  assert.deepEqual(knowsAboutTechs(p.techs, p.works, p.contributions).map(tech => tech.id), ['typescript', 'astro', 'sway']);
+  assert.deepEqual(knowsAboutTechs(p.techs, p.works, p.contributions.upstreams).map(tech => tech.id), ['typescript', 'astro', 'sway']);
 });
