@@ -95,6 +95,7 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
       assert.deepEqual(meta(manual, 'og:title'), [text.title]);
       assert.deepEqual(meta(manual, 'og:description'), [text.description]);
       assert.deepEqual(meta(manual, 'og:type'), ['website']);
+      assert.deepEqual(meta(manual, 'og:site_name'), ['Cevdet Haran']);
       assert.deepEqual(meta(manual, 'og:url'), [`https://example.test${base}original/?edition=2&lang=en`]);
       assert.deepEqual(meta(manual, 'og:image'), [`https://example.test${base}images/share.png?v=1&crop=wide`]);
       assert.deepEqual(meta(manual, 'og:image:alt'), [' A landscape & "sky". ']);
@@ -103,7 +104,7 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
         const key = tag['property'] ?? tag['name'] ?? '';
         return /^(og:|twitter:)/.test(key) ? [key] : [];
       });
-      assert.deepEqual(socialKeys, ['og:type', 'og:url', 'og:title', 'og:description', 'og:image', 'og:image:alt', 'twitter:card']);
+      assert.deepEqual(socialKeys, ['og:type', 'og:url', 'og:site_name', 'og:title', 'og:description', 'og:image', 'og:image:alt', 'twitter:card']);
 
       const noCanonical = await read(routeFile('nested/no-canonical'));
       assert.deepEqual(canonical(noCanonical), []);

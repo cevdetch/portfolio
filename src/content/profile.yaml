@@ -4,7 +4,9 @@ handle: cevdetch
 jobTitle: Software Developer
 specialisation: Web performance · Developer tooling · Open source
 country: Switzerland
-headline: Builds fast websites and the tools that check web pages, and fixes the same problems in open-source projects.
+headline: >-
+  Cevdet Haran is a software developer in Switzerland building fast websites and web tools, open to part-time
+  jobs, contracts and freelance work, remote or on site.
 bio: >-
   Builds web tools and fast sites in TypeScript and Astro. Created deadhead and favseed, an HTML head
   linter and a favicon generator, both on npm; fixes merged into Immich, Starlight and Astro's starter
@@ -27,6 +29,16 @@ about:
   - >-
     All of this runs alongside Gymnasium studies in physics and applied mathematics, and alongside the essays
     and poems published on One.
+introductions:
+  work: >-
+    Developer tools on npm, Astro templates, a site for essays and poems, and the Linux packages and services behind
+    daily use. Each page sets out the problem, the decisions and the results, and links the source wherever it is public.
+  skills: >-
+    The languages, frameworks and tools used to build fast websites and developer tools, from TypeScript and Astro to
+    Docker Compose on Debian. Where a project on this site uses a skill, the table links to it as evidence.
+  uses: >-
+    The setup behind the work: a Wayland-only Arch Linux desktop, GrapheneOS on the phone and self-hosted services on
+    Debian. Every tool links to its own site, and a tool packaged here also links to the project that packages it.
 proof: Built deadhead, the HTML head linter that audited 4,570 of the web's top homepages, and favseed. Fixes merged into Immich, Starlight and Astro's starter templates.
 proofWorks: [deadhead, favseed]
 homeMetrics:

@@ -11,9 +11,10 @@ import { statusMeanings } from '../../schemas/work.ts';
 const data = await loadPortfolio();
 ---
 
-<Layout title={pageTitle(data.profile, 'Work')} description={`The projects ${fullName(data.profile)} has built: developer tools, website templates, a writing site, research, Linux packages and self-hosted infrastructure.`}>
+<Layout title={pageTitle(data.profile, 'Work: developer tools, Astro templates and sites')} description={`The projects ${fullName(data.profile)} has built: developer tools, website templates, a writing site, research, Linux packages and self-hosted infrastructure.`}>
   <Station>
     <h1 id="work">Work</h1>
+    <p class="lede">{data.profile.introductions.work}</p>
   </Station>
   <div class="wrap">
     <Board id="work" columns={['Work', 'What it is', 'Status']}>

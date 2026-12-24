@@ -76,6 +76,9 @@ const neutral = {
 // Story fields a Translation may override.
 const story = {
   title: line(60),
+  // What the Work is, in the words someone would search for: "HTML head linter". Follows the title in the page's
+  // <title> and link previews only (see workPageTitle); the visible heading stays the bare title.
+  searchPhrase: line(48).optional(),
   tagline: line(70),
   summary: line(160),
   role: line(80),

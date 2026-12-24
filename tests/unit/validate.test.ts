@@ -40,6 +40,25 @@ test("an interest that links a Work names that Work's site in its details", () =
   assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile interests[0]: Work "deadhead" has no site to link']);
 });
 
+test('the headline names who and where, since search results show it alone', () => {
+  const p = fixturePortfolio();
+  p.profile.headline = 'Builds fast websites in Switzerland.';
+  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), [
+    'profile headline: must name "Cevdet Haran"',
+    'profile headline: must name "Software Developer"',
+  ]);
+});
+
+test('search phrases and introductions are linted like other Story', () => {
+  const p = fixturePortfolio();
+  p.works[0]!.data.searchPhrase = 'TODO linter';
+  p.profile.introductions.uses = 'TODO';
+  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), [
+    'work/deadhead searchPhrase: placeholder text',
+    'profile introductions uses: placeholder text',
+  ]);
+});
+
 test('a bio token that cannot be filled from Education fails the build', () => {
   const p = fixturePortfolio();
   p.profile.bio = 'Studies for the Matura ({graduationYear}).';

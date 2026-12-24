@@ -49,6 +49,9 @@ export function cardText(title: string, brand: Pick<CardBrand, 'name' | 'role'>)
   return { heading: title.endsWith(suffix) ? title.slice(0, -suffix.length) : title, line: `${brand.name} · ${brand.role}` };
 }
 
+// Three lines hold about 45 characters at the full size; a longer title steps down so the card never cuts it.
+const headingSize = (heading: string) => heading.length > 32 ? 84 : 112;
+
 const node = (style: CardNode['props']['style'], children?: CardNode['props']['children']): CardNode =>
   ({ type: 'div', key: null, props: children === undefined ? { style } : { style, children } });
 
@@ -61,7 +64,7 @@ export function createCard(title: string, brand: CardBrand): CardNode {
     node({ display: 'flex', flexGrow: 1, alignItems: 'center', justifyContent: 'space-between', gap: 64, padding: '64px 80px' }, [
       node({ display: 'flex', flexDirection: 'column', flexGrow: 1, flexShrink: 1, gap: 32 }, [
         node({
-          display: 'block', fontFamily: 'Archivo Title', fontWeight: 800, fontSize: 112, lineHeight: 1, letterSpacing: -2.2,
+          display: 'block', fontFamily: 'Archivo Title', fontWeight: 800, fontSize: headingSize(heading), lineHeight: 1, letterSpacing: -2.2,
           color: palette.text, lineClamp: 3, wordBreak: 'break-word', textOverflow: 'ellipsis', overflow: 'hidden',
         }, heading),
         node({ display: 'flex', fontFamily: 'Archivo', fontWeight: 600, fontSize: 36, lineHeight: 1.2, color: palette.brandInk }, line),
