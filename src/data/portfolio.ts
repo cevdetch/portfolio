@@ -2,12 +2,11 @@ import { getCollection } from 'astro:content';
 import { parse } from 'yaml';
 import techYaml from '../content/tech.yaml?raw';
 import snapshotJson from '../facts/snapshot.json';
-import { snapshotSchema, type Snapshot } from '../facts/schema.ts';
+import { snapshotSchema } from '../facts/schema.ts';
 import { fillBio } from './profile.ts';
+import { resolvePortfolio, type LoadedPortfolio } from './resolve.ts';
 import { validatePortfolio, type Portfolio } from './validate.ts';
 import { inSourceOrder, newestFirst } from './views.ts';
-
-export interface LoadedPortfolio extends Portfolio { facts: Snapshot }
 
 let loaded: Promise<LoadedPortfolio> | undefined;
 
@@ -48,5 +47,5 @@ async function load(): Promise<LoadedPortfolio> {
   if (errors.length) throw new Error(`Portfolio data is invalid:\n- ${errors.join('\n- ')}`);
   // Every page, the CV and the JSON-LD read the bio with its tokens filled; validation checked they all fill.
   const profileData = { ...portfolio.profile, bio: fillBio(portfolio.profile.bio, portfolio.education).text };
-  return { ...portfolio, profile: profileData, facts };
+  return resolvePortfolio({ ...portfolio, profile: profileData }, facts);
 }

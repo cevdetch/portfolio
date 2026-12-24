@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { buildFrenchCv } from '../../src/cv/french.ts';
 import { buildCv } from '../../src/cv/model.ts';
 import { placePhoto, renderCv, runRenderCv, typstPackages } from '../../src/cv/render.ts';
+import { resolvePortfolio } from '../../src/data/resolve.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
 
 test('the vendored packages hold every Typst package the template downloads', async () => {
@@ -32,7 +33,7 @@ test('placePhoto copies the portrait next to the model and returns its name, or 
 test('every CV is held to one page, and a longer one leaves its draft', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'cv-pages-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const data = { ...fixturePortfolio(), facts: fixtureSnapshot() };
+  const data = resolvePortfolio(fixturePortfolio(), fixtureSnapshot());
   const calls: (readonly string[])[] = [];
   const printing = (pages: number) => async (args: readonly string[]) => {
     calls.push(args);

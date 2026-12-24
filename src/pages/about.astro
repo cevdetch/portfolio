@@ -10,7 +10,6 @@ import { formatMonth } from '../lib/format.ts';
 
 const data = await loadPortfolio();
 const { profile } = data;
-const works = new Map(data.works.map(work => [work.id, work]));
 // The about story names Works by title; each becomes a link to its Work page.
 const workLinks = new Map(data.works.map(work => [work.data.title, `/work/${work.id}/`] as const));
 const [lede, ...paragraphs] = (profile.about ?? [profile.bio]).map(text => splitOnTitles(text, [...workLinks.keys()]));
@@ -58,7 +57,7 @@ const [lede, ...paragraphs] = (profile.about ?? [profile.bio]).map(text => split
       <ul class="dashes">
         {profile.interests.map(interest => (
           <li>{interest.label}: {interest.work
-            ? <a href={works.get(interest.work)!.data.site}>{interest.details}</a>
+            ? <a href={data.work(interest.work).data.site}>{interest.details}</a>
             : interest.details}</li>
         ))}
       </ul>

@@ -1,13 +1,11 @@
-import type { LoadedPortfolio } from '../data/portfolio.ts';
 import { fullName, languageItem, socialUsername } from '../data/profile.ts';
+import type { LoadedPortfolio, ResolvedWork } from '../data/resolve.ts';
 import { contributionSpan, fillCvLine, mergedPullsUrl, upstreamLabel } from '../data/views.ts';
-import type { WorkEntry } from '../data/validate.ts';
-import { publicRepo, type Snapshot } from '../facts/schema.ts';
+import type { Snapshot } from '../facts/schema.ts';
 import { joinList } from '../lib/format.ts';
 import type { ContributionOverrides } from '../schemas/contributions.ts';
 import type { CvChoices } from '../schemas/cv.ts';
 import type { Profile } from '../schemas/profile.ts';
-import type { Tech } from '../schemas/tech.ts';
 
 export type Entry = Record<string, string | readonly string[]>;
 type Sections = Record<string, readonly (string | Entry)[]>;
@@ -52,43 +50,43 @@ function location({ country, availability }: Profile): string {
 const monthAbbreviations = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 const month = (iso: string) => iso.slice(0, 7);
-const ongoing = (work: WorkEntry) => work.data.status === 'active' || work.data.status === 'maintained';
+const ongoing = (work: ResolvedWork) => work.data.status === 'active' || work.data.status === 'maintained';
 const host = (url: string) => new URL(url).host;
 
 /** Links the public repository, else the site; a private repository is never linked. */
-function linkedTitle({ id, data }: WorkEntry, facts: Snapshot): string {
+function linkedTitle({ data, facts }: ResolvedWork): string {
   const title = escapeMarkdown(data.title);
-  const link = data.repo && publicRepo(facts.works[id]) ? `https://github.com/${data.repo}` : data.site;
+  const link = facts.repoUrl ?? data.site;
   return link ? `[${title}](${link})` : title;
 }
 
 /** From the earliest first commit to "present" while any Work is ongoing, else to the latest last commit. */
-export function dates(works: readonly WorkEntry[], facts: Snapshot): Entry {
-  const repos = works.flatMap(work => publicRepo(facts.works[work.id]) ?? []);
-  if (!repos.length) return {};
-  const start = repos.map(repo => repo.firstCommit).sort()[0]!;
-  const end = repos.map(repo => repo.lastCommit).sort().at(-1)!;
+export function dates(works: readonly ResolvedWork[]): Entry {
+  const active = works.flatMap(work => work.facts.active ?? []);
+  const start = active.map(span => span.from).sort()[0];
+  const end = active.map(span => span.to).sort().at(-1);
+  if (!start || !end) return {};
   return { start_date: month(start), end_date: works.some(ongoing) ? 'present' : month(end) };
 }
 
 /** The linked title, then the site's host when the title already links the repository. */
-export function projectName(work: WorkEntry, facts: Snapshot): string {
-  const site = work.data.repo && publicRepo(facts.works[work.id]) && work.data.site ? ` · [${host(work.data.site)}](${work.data.site})` : '';
-  return `${linkedTitle(work, facts)}${site}`;
+export function projectName(work: ResolvedWork): string {
+  const site = work.facts.repoUrl && work.data.site ? ` · [${host(work.data.site)}](${work.data.site})` : '';
+  return `${linkedTitle(work)}${site}`;
 }
 
-function project(entry: CvChoices['projects'][number], works: ReadonlyMap<string, WorkEntry>, facts: Snapshot): Entry {
-  const members = entry.works.map(id => works.get(id)!);
+function project(entry: CvChoices['projects'][number], { work: find, facts }: LoadedPortfolio): Entry {
+  const members = entry.works.map(find);
   if (!entry.title) {
-    const [work] = members as [WorkEntry];
-    return { name: projectName(work, facts), ...dates(members, facts), highlights: work.data.highlights.map(escapeMarkdown) };
+    const [work] = members as [ResolvedWork];
+    return { name: projectName(work), ...dates(members), highlights: work.data.highlights.map(escapeMarkdown) };
   }
   // A clause about the whole entry, such as {lighthouse}, reads the Facts of every Work in it.
   const group = members.map(work => ({ kind: work.data.kind, facts: facts.works[work.id] }));
   return {
     name: escapeMarkdown(entry.title),
-    ...dates(members, facts),
-    highlights: members.map(work => `${linkedTitle(work, facts)}: ${fillCvLine(escapeMarkdown(work.data.cvLine!), facts.works[work.id], group).text}`),
+    ...dates(members),
+    highlights: members.map(work => `${linkedTitle(work)}: ${fillCvLine(escapeMarkdown(work.data.cvLine!), facts.works[work.id], group).text}`),
   };
 }
 
@@ -110,18 +108,17 @@ function openSourceTitle(facts: Snapshot, overrides: ContributionOverrides): str
   return span ? `Open Source · ${cvMonth(span.from)} – ${span.ongoing ? 'present' : cvMonth(span.to)}` : 'open_source';
 }
 
-export function skills(groups: CvChoices['skills'], techs: readonly Tech[]): Entry[] {
-  const label = new Map(techs.map(tech => [tech.id, tech.label]));
+export function skills(groups: CvChoices['skills'], tech: LoadedPortfolio['tech']): Entry[] {
   return groups.map(group => ({
     label: escapeMarkdown(group.label),
-    details: group.items.map(item => escapeMarkdown(item.display ?? item.techs.map(id => label.get(id)!).join(', '))).join(', '),
+    details: group.items.map(item => escapeMarkdown(item.display ?? item.techs.map(id => tech(id).label).join(', '))).join(', '),
   }));
 }
 
 /** The details name the linked Work's host (validated), so that host becomes the link. */
-function interests(profile: Profile, works: ReadonlyMap<string, WorkEntry>): Entry[] {
+function interests({ profile, work }: LoadedPortfolio): Entry[] {
   return profile.interests.filter(interest => interest.cv).map(interest => {
-    const site = interest.work ? works.get(interest.work)?.data.site : undefined;
+    const site = interest.work ? work(interest.work).data.site : undefined;
     const details = escapeMarkdown(interest.details);
     return { label: escapeMarkdown(interest.label), details: site ? details.replace(host(site), `[${host(site)}](${site})`) : details };
   });
@@ -130,8 +127,7 @@ function interests(profile: Profile, works: ReadonlyMap<string, WorkEntry>): Ent
 /** `photo` is the portrait's file name next to the model (see placePhoto); without one the header has no photo. */
 export function buildCv(data: LoadedPortfolio, photo?: string): RenderCvDocument<Sections & { projects: Entry[]; education: Entry[]; skills: Entry[] }> {
   const { profile, facts } = data;
-  const works = new Map(data.works.map(work => [work.id, work]));
-  const cvInterests = interests(profile, works);
+  const cvInterests = interests(data);
   const languages = { label: 'Languages', details: languagesLine(profile.languages) };
   return {
     cv: {
@@ -154,7 +150,7 @@ export function buildCv(data: LoadedPortfolio, photo?: string): RenderCvDocument
           ...(e.expected ? { date: e.end, expected: 'Expected' } : { start_date: e.start, end_date: e.end }),
           highlights: e.note ? [escapeMarkdown(e.note)] : [],
         })),
-        projects: data.cv.projects.filter(entry => !entry.optional).map(entry => project(entry, works, facts)),
+        projects: data.cv.projects.filter(entry => !entry.optional).map(entry => project(entry, data)),
         [openSourceTitle(facts, data.contributions)]: openSource(data.contributions, profile.handle),
         experience: data.experience.map(x => ({
           company: escapeMarkdown(x.organisation), position: escapeMarkdown(x.role),
@@ -162,7 +158,7 @@ export function buildCv(data: LoadedPortfolio, photo?: string): RenderCvDocument
           ...(x.workplace === 'remote' ? { location: 'Remote' } : {}),
           highlights: x.highlights.map(escapeMarkdown),
         })),
-        skills: skills(data.cv.skills, data.techs),
+        skills: skills(data.cv.skills, data.tech),
         // One closing section, "Languages & Writing", so the CV holds one page; RenderCV
         // title-cases the key like every other section title.
         ...(cvInterests.length ? { 'languages_&_writing': [languages, ...cvInterests] } : { languages: [languages] }),
