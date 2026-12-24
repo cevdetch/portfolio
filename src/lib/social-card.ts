@@ -62,9 +62,10 @@ export function createCard(title: string, brand: CardBrand): CardNode {
   return node({ display: 'flex', flexDirection: 'column', width: 1200, height: 630, backgroundColor: palette.brandBg }, [
     node({ display: 'flex', height: 12, backgroundColor: palette.brand }),
     node({ display: 'flex', flexGrow: 1, alignItems: 'center', justifyContent: 'space-between', gap: 64, padding: '64px 80px' }, [
-      node({ display: 'flex', flexDirection: 'column', flexGrow: 1, flexShrink: 1, gap: 32 }, [
+      node({ display: 'flex', flexDirection: 'column', flexGrow: 1, flexShrink: 1, gap: 12 }, [
+        // The clamp clips at the line box, so the padding keeps the last line's descenders whole.
         node({
-          display: 'block', fontFamily: 'Archivo Title', fontWeight: 800, fontSize: headingSize(heading), lineHeight: 1, letterSpacing: -2.2,
+          display: 'block', paddingBottom: 20, fontFamily: 'Archivo Title', fontWeight: 800, fontSize: headingSize(heading), lineHeight: 1, letterSpacing: -2.2,
           color: palette.text, lineClamp: 3, wordBreak: 'break-word', textOverflow: 'ellipsis', overflow: 'hidden',
         }, heading),
         node({ display: 'flex', fontFamily: 'Archivo', fontWeight: 600, fontSize: 36, lineHeight: 1.2, color: palette.brandInk }, line),
