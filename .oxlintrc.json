@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "env": { "node": true, "browser": true, "es2024": true },
+  "rules": {
+    // Small helpers stay beside the code that uses them.
+    "unicorn/consistent-function-scoping": "off",
+    // Sorting and reversing happen on arrays the same expression just built.
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    // Parsed JSON and YAML are asserted once, next to the check or schema that covers them.
+    "typescript/no-unsafe-type-assertion": "off",
+    // A client method names its response type at the call.
+    "typescript/no-unnecessary-type-parameters": "off",
+    // new URL() and new Intl objects are how a value is validated.
+    "no-new": "off"
+  },
+  "overrides": [
+    {
+      // node:test registers a test without its promise being awaited.
+      "files": ["tests/**"],
+      "rules": { "typescript/no-floating-promises": "off", "typescript/no-base-to-string": "off", "no-shadow": "off" }
+    }
+  ],
+  "ignorePatterns": ["dist/**", ".astro/**", "cv/typst-packages/**"]
+}
