@@ -11,9 +11,10 @@ const works = new Map(data.works.map(work => [work.id, work]));
 const sections = usesSections(data.uses);
 ---
 
-<Layout title={pageTitle(data.profile, 'Uses')} description={`The desktop, editor, phone, web tools and hosting ${fullName(data.profile)} uses day to day, with links to each one.`}>
+<Layout title={pageTitle(data.profile, 'Uses: desktop, editor, phone and hosting')} description={`The desktop, editor, phone, web tools and hosting ${fullName(data.profile)} uses day to day, with links to each one.`}>
   <Station>
     <h1>Uses</h1>
+    <p class="lede">{data.profile.introductions.uses}</p>
   </Station>
   <div class="wrap">
     {sections.map(section => {

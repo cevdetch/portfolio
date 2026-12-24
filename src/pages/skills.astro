@@ -9,9 +9,10 @@ const data = await loadPortfolio();
 const groups = skillGroups(data.techs, data.works);
 ---
 
-<Layout title={pageTitle(data.profile, 'Skills')} description={`The programming languages, frameworks, tools and platforms ${fullName(data.profile)} works with, with links to the projects that use them.`}>
+<Layout title={pageTitle(data.profile, 'Skills: TypeScript, Astro and web tooling')} description={`The programming languages, frameworks, tools and platforms ${fullName(data.profile)} works with, with links to the projects that use them.`}>
   <Station>
     <h1>Skills</h1>
+    <p class="lede">{data.profile.introductions.skills}</p>
   </Station>
   <div class="wrap">
     {groups.map(group => {

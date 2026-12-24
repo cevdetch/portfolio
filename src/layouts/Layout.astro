@@ -5,6 +5,8 @@ import brand from '../brand.json';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { siteConfig } from '../config.ts';
+import { fullName } from '../data/profile.ts';
+import { siteProfile } from '../data/site-profile.ts';
 import { serializeJsonLd } from '../lib/jsonld.ts';
 import { parseSiteNoindex, resolveSeo, type LayoutProps } from '../lib/seo.ts';
 import '../styles/global.css';
@@ -46,6 +48,7 @@ const seo = await resolveSeo(Astro.props, {
       <>
         <meta property="og:type" content="website" />
         <meta property="og:url" content={seo.social.url} />
+        <meta property="og:site_name" content={fullName(siteProfile)} />
         <meta property="og:title" content={seo.title} />
         <meta property="og:description" content={seo.description} />
         <meta property="og:image" content={seo.social.imageUrl} />

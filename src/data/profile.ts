@@ -1,6 +1,7 @@
 import { joinList } from '../lib/format.ts';
 import type { Education } from '../schemas/background.ts';
 import type { Availability, Profile } from '../schemas/profile.ts';
+import type { Work } from '../schemas/work.ts';
 
 // Without weekly hours, the capacity qualifies "employment" only: contract and freelance work are not part- or
 // full-time. Weekly hours bound every kind of work, so they lead the line instead.
@@ -82,6 +83,11 @@ export function fullName(profile: Pick<Profile, 'name' | 'familyName'>): string 
 /** `<Title> - Cevdet Haran` on every page; the home page, with no title, leads with the name and the job title. */
 export function pageTitle(profile: Pick<Profile, 'name' | 'familyName' | 'jobTitle'>, title?: string): string {
   return title === undefined ? `${fullName(profile)} - ${profile.jobTitle}` : `${title} - ${fullName(profile)}`;
+}
+
+/** A Work page's title: "deadhead: HTML head linter - Cevdet Haran", or the bare title while it has no search phrase. */
+export function workPageTitle(profile: Pick<Profile, 'name' | 'familyName' | 'jobTitle'>, work: Pick<Work, 'title' | 'searchPhrase'>): string {
+  return pageTitle(profile, work.searchPhrase ? `${work.title}: ${work.searchPhrase}` : work.title);
 }
 
 /** "Turkish (Native)" style: the one language-display format for the CV and /about/. */

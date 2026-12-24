@@ -15,7 +15,8 @@ export function fixturePortfolio(): Portfolio {
   return {
     profile: profileSchema.parse({
       name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer',
-      headline: 'Software developer who ships fast sites and developer tools.',
+      headline: 'Cevdet Haran is a software developer in Switzerland shipping fast sites.',
+      introductions: { work: 'Tools and sites.', skills: 'Languages and tools.', uses: 'The daily setup.' },
       specialisation: 'Web performance · Developer tooling · Open source', country: 'Switzerland',
       bio: 'Builds and publishes open-source developer tools.',
       proof: 'Creator of deadhead. HTML-head fixes merged into Astro.', proofWorks: ['deadhead'],

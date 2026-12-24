@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { availabilityLine, fillBio, languageItem, languageLevels, otherWorkLine, pageTitle, placementLine, socialUsername } from '../../src/data/profile.ts';
+import { availabilityLine, fillBio, languageItem, languageLevels, otherWorkLine, pageTitle, placementLine, socialUsername, workPageTitle } from '../../src/data/profile.ts';
 import { contributionHighlights, contributionSpan, discussionLine, contributionTotals, featuredWorks, fillCvLine, firstCitations, homeMetrics, inSourceOrder, knowsAboutTechs, lighthouseMethod, lighthouseNumber, mergedPullsUrl, metricDisplay, newestFirst, recentlyShipped, skillGroups, splitOnTitles, upstreamGroups, upstreamLabel, workFactsView } from '../../src/data/views.ts';
 import { formatDay, formatDayRange, formatMonth, formatMonthRange, joinList } from '../../src/lib/format.ts';
 import { techSchema } from '../../src/schemas/tech.ts';
@@ -99,6 +99,12 @@ test('page titles credit the full name; the home page leads with it and the job 
   const { profile } = fixturePortfolio();
   assert.equal(pageTitle(profile, 'Hire'), 'Hire - Cevdet Haran');
   assert.equal(pageTitle(profile), 'Cevdet Haran - Software Developer');
+});
+
+test('a Work page title says what the Work is, once it has a search phrase', () => {
+  const { profile } = fixturePortfolio();
+  assert.equal(workPageTitle(profile, { title: 'deadhead', searchPhrase: 'HTML head linter' }), 'deadhead: HTML head linter - Cevdet Haran');
+  assert.equal(workPageTitle(profile, { title: 'deadhead' }), 'deadhead - Cevdet Haran');
 });
 
 test('availability reads as one line, with the capacity on employment and the country in place of the time zone', () => {

@@ -7,7 +7,7 @@ import Station from '../../components/Station.astro';
 import Layout from '../../layouts/Layout.astro';
 import { iconUrl } from '../../data/icons.ts';
 import { loadPortfolio } from '../../data/portfolio.ts';
-import { fullName, pageTitle } from '../../data/profile.ts';
+import { fullName, workPageTitle } from '../../data/profile.ts';
 import { findScreenshots } from '../../data/screenshots.ts';
 import { lighthouseMethod, workFactsView } from '../../data/views.ts';
 import { formatDay, formatMonthRange } from '../../lib/format.ts';
@@ -34,7 +34,7 @@ const figure = (value: string) => /^([\d.,]+%?)(.*)$/s.exec(value) ?? [value, va
 const { Content } = await render(entry);
 ---
 
-<Layout title={pageTitle(data.profile, work.data.title)} description={work.data.summary}
+<Layout title={workPageTitle(data.profile, work.data)} description={work.data.summary}
   jsonLd={graph(workNode(work, data.facts.works[work.id], data.techs), breadcrumbNode(work))}>
   <article>
     <Station>

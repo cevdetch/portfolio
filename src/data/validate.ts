@@ -7,7 +7,7 @@ import type { Profile } from '../schemas/profile.ts';
 import type { Tech } from '../schemas/tech.ts';
 import type { UsesSection } from '../schemas/uses.ts';
 import type { Work } from '../schemas/work.ts';
-import { fillBio } from './profile.ts';
+import { fillBio, fullName } from './profile.ts';
 import { caseStudyHeadings, caseStudySections, lintText } from './story-lint.ts';
 import { escapeRegExp, fillCvLine } from './views.ts';
 
@@ -161,7 +161,7 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
     if (headings.join() !== caseStudySections.join()) {
       errors.push(`${at}: Case study sections must be ${caseStudySections.join(', ')}; found ${headings.join(', ') || 'none'}`);
     }
-    errors.push(...lintAll(at, { title: data.title, tagline: data.tagline, role: data.role }, false));
+    errors.push(...lintAll(at, { title: data.title, searchPhrase: data.searchPhrase, tagline: data.tagline, role: data.role }, false));
     errors.push(...lintAll(at, { summary: data.summary, highlights: data.highlights, cvLine: data.cvLine, caveat: data.caveat }, true));
     if (data.cvLine) errors.push(...fillCvLine(data.cvLine, facts.works[id]).problems.map(problem => `${at} cvLine: ${problem}`));
     errors.push(...lintAll(at, { body }, false).filter(problem => problem.endsWith('placeholder text')));
@@ -210,6 +210,11 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
   p.profile.services.forEach(service => service.evidence.forEach(ref => work(`profile service ${service.id}`, ref)));
   work('profile writing', p.profile.writing);
   errors.push(...lintAll('profile', { headline: p.profile.headline, bio: p.profile.bio, proof: p.profile.proof, about: p.profile.about }, true));
+  errors.push(...lintAll('profile introductions', p.profile.introductions, true));
+  // Read alone in search results and link previews, the headline has to say who and where.
+  for (const part of [fullName(p.profile), p.profile.jobTitle, p.profile.country]) {
+    if (!p.profile.headline.toLowerCase().includes(part.toLowerCase())) errors.push(`profile headline: must name "${part}"`);
+  }
   errors.push(...fillBio(p.profile.bio, p.education).problems.map(problem => `profile bio: ${problem}`));
   p.profile.proofWorks.forEach((ref, index) => {
     const at = `profile proofWorks[${index}]`;

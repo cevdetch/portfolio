@@ -97,7 +97,7 @@ test('tech categories form a closed list; app is never a skill', () => {
 test('profile pins the public identity and carries no location field', () => {
   const profile = {
     name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer',
-    headline: 'Builds fast sites.', specialisation: 'Web performance · Developer tooling · Open source', country: 'Switzerland',
+    headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' }, specialisation: 'Web performance · Developer tooling · Open source', country: 'Switzerland',
     bio: 'Builds and publishes developer tools.', proof: 'Creator of deadhead. HTML-head fixes merged into Astro.', proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
     email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry from cevdet.ch', writing: 'one',
@@ -123,7 +123,7 @@ test('profile pins the public identity and carries no location field', () => {
 
 test('availability may state a weekly capacity as a whole number of hours, and nothing finer', () => {
   const profile = profileSchema.parse({
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.',
+    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
     specialisation: 'Web performance', country: 'Switzerland', bio: 'Builds tools.', proof: 'Creator of deadhead.', proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
     email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry', writing: 'one',
@@ -143,7 +143,7 @@ test('availability may state a weekly capacity as a whole number of hours, and n
 
 test('availability lists the kinds of work once each, employment first, then contract, then freelance', () => {
   const profile = profileSchema.parse({
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.',
+    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
     specialisation: 'Web performance', country: 'Switzerland', bio: 'Builds tools.', proof: 'Creator of deadhead.', proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
     email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry', writing: 'one',
@@ -163,7 +163,7 @@ test('availability lists the kinds of work once each, employment first, then con
 test('the home proof line stretches to a full sentence of real, sourced claims', () => {
   const profile = {
     name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer',
-    headline: 'Builds fast sites.', specialisation: 'Web performance', country: 'Switzerland',
+    headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' }, specialisation: 'Web performance', country: 'Switzerland',
     bio: 'Builds and publishes developer tools.', proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
     email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry from cevdet.ch', writing: 'one',
@@ -183,7 +183,7 @@ test('the home proof line stretches to a full sentence of real, sourced claims',
 
 test('the about story is optional and runs two to four short paragraphs', () => {
   const profile = {
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.',
+    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
     specialisation: 'Web performance', country: 'Switzerland', bio: 'Builds tools.', proof: 'Creator of deadhead.', proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
     email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry', writing: 'one',
@@ -202,7 +202,7 @@ test('the about story is optional and runs two to four short paragraphs', () => 
 
 test('every interest says whether the CV prints it', () => {
   const profile = profileSchema.parse({
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.',
+    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
     specialisation: 'Web performance', country: 'Switzerland', bio: 'Builds tools.', proof: 'Creator of deadhead.', proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
     email: 'hello@cevdet.ch',

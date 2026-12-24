@@ -33,11 +33,14 @@ export const profileSchema = z.strictObject({
   specialisation: line(70),
   // Privacy: the country only, never the city.
   country: line(40),
-  headline: line(120),
+  // The home page's search and link-preview description. It stands alone there, so it names who and where.
+  headline: line(165),
   // `{graduationYear}` is filled from the expected Education entry (see fillBio), so no date is typed.
   bio: line(400),
   // /about/'s own story, in place of the bio the home page and the CV already show. Story, linted.
   about: z.array(line(400)).min(2).max(4).optional(),
+  // The opening lines of the pages that are otherwise lists, saying what each list holds. Story, linted.
+  introductions: z.strictObject({ work: line(320), skills: line(320), uses: line(320) }),
   // The proof line under the pitch on the home page: creations plus upstream fixes, named exactly.
   proof: line(170),
   // The Works proof names by title, so the home page can link each one; validated against that title.
