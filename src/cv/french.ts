@@ -1,12 +1,7 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, dirname, resolve } from 'node:path';
-import { parse, stringify } from 'yaml';
 import type { LoadedPortfolio } from '../data/portfolio.ts';
 import { fullName } from '../data/profile.ts';
 import { fillCvLine } from '../data/views.ts';
-import { pdfPageCount } from '../gates/pdf.ts';
 import { dates, projectName, skills, socialNetworks, type RenderCvDocument } from './model.ts';
-import { runRenderCv } from './render.ts';
 
 // RenderCV's French default capitalises months, and prints "présent" for an open end date.
 const monthAbbreviations = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'] as const;
@@ -71,48 +66,4 @@ export function buildFrenchCv(data: LoadedPortfolio, photo?: string): RenderCvDo
     locale: { language: 'french', present: 'à ce jour', month_abbreviations: monthAbbreviations, month_names: monthNames },
     settings: { current_date: facts.refreshedAt.slice(0, 10), bold_keywords: [], pdf_title: `${fullName(profile)} - CV` },
   };
-}
-
-export type FrenchPrivateFields = Partial<Record<'name' | 'phone' | 'location' | 'educationLocation' | 'availability' | 'personal', string | undefined>>;
-
-/** Availability closes the profile paragraph: a section of its own would cost the page. */
-export function withPrivateFields(doc: RenderCvDocument, fields: FrenchPrivateFields) {
-  const { profil = [], formation = [], ...sections } = doc.cv.sections;
-  return {
-    ...doc,
-    cv: {
-      ...doc.cv,
-      ...(fields.name ? { name: fields.name } : {}),
-      ...(fields.phone ? { phone: fields.phone } : {}),
-      ...(fields.location ? { location: fields.location } : {}),
-      sections: {
-        profil: [[...profil, fields.availability].filter(Boolean).join(' ')],
-        formation: formation.map((entry, index) => index === 0 && fields.educationLocation && typeof entry !== 'string'
-          ? { ...entry, location: fields.educationLocation } : entry),
-        ...sections,
-        ...(fields.personal ? { 'Informations personnelles': [fields.personal] } : {}),
-      },
-    },
-  };
-}
-
-// RenderCV's --design replaces the whole design, so a French design file would be a copy that drifts. French
-// puts a non-breaking space before a colon and runs longer: 9.5pt holds the page where 10pt spills.
-const frenchDesign = [
-  '--design.templates.one_line_entry.main_column', '**LABEL\u{a0}:** DETAILS',
-  '--design.typography.font_size.body', '9.5pt',
-];
-
-/** Renders the built model with the private fields into "folder"; returns the PDF's path and page count. */
-export async function renderFrenchCv(model: string, fields: FrenchPrivateFields, folder: string): Promise<{ output: string; pages: number }> {
-  const doc = parse(await readFile(model, 'utf8')) as RenderCvDocument;
-  await mkdir(folder, { recursive: true });
-  // RenderCV resolves the photo against the model's folder.
-  if (doc.cv.photo) await copyFile(resolve(dirname(model), doc.cv.photo), resolve(folder, basename(doc.cv.photo)));
-  const input = resolve(folder, 'cv-fr.yaml');
-  const output = resolve(folder, 'cv-fr.pdf');
-  await writeFile(input, stringify(withPrivateFields(doc, fields)));
-  await runRenderCv(['render', input, '--design', resolve('cv/design.yaml'), '--output-folder', folder,
-    '--typst-path', resolve(folder, 'cv-fr.typ'), '--pdf-path', output, '-nomd', '-nohtml', '-nopng', ...frenchDesign], folder);
-  return { output, pages: pdfPageCount(await readFile(output)) };
 }

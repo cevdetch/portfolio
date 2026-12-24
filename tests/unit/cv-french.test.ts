@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { frenchPrivateFields } from '../../scripts/cv-private.ts';
-import { buildFrenchCv, withPrivateFields } from '../../src/cv/french.ts';
+import { buildFrenchCv } from '../../src/cv/french.ts';
 import { validatePortfolio } from '../../src/data/validate.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
 
@@ -54,19 +53,4 @@ test('French Story is pronoun-free, matched on whole words', () => {
   assert.deepEqual(validatePortfolio(p, p.facts), []);
   p.frenchCv.summary = "Quand j'écris du code.";
   assert.deepEqual(validatePortfolio(p, p.facts), ['cv.fr summary: Story is verb-led and pronoun-free']);
-});
-
-test('private fields join the model only when set', () => {
-  const doc = buildFrenchCv(data());
-  assert.deepEqual(withPrivateFields(doc, frenchPrivateFields({})), doc);
-  const { cv } = withPrivateFields(doc, frenchPrivateFields({
-    CV_PHONE: '+41791234567', CV_LOCATION: 'City', CV_FR_LOCATION: 'Ville', CV_EDUCATION_LOCATION: 'Ville',
-    CV_FR_AVAILABILITY: 'Disponible.', CV_FR_PERSONAL: 'Exemple',
-  }));
-  assert.equal(cv.phone, '+41791234567');
-  assert.equal(cv.location, 'Ville');
-  assert.deepEqual(cv.sections['profil'], ['Conçoit **deadhead**. Disponible.']);
-  assert.deepEqual(cv.sections['Informations personnelles'], ['Exemple']);
-  assert.match(JSON.stringify(cv.sections['formation']), /"location":"Ville"/);
-  assert.throws(() => frenchPrivateFields({ CV_PHONE: '079 123 45 67' }), /E\.164/);
 });
