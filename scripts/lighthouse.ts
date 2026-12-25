@@ -27,11 +27,19 @@ if (import.meta.main) {
     const { passes, shard } = lighthouseArgs(process.argv.slice(2));
     const routes = shardRoutes(lighthouseRoutes(await readBuildReceipt(pathToFileURL(`${process.cwd()}/`))), shard);
     const suffix = shard.count > 1 ? `-${shard.index}of${shard.count}` : '';
-    const failed = passes.filter(pass => {
+    const failed = passes.filter((pass) => {
       const { config, flags } = configs[pass];
-      console.log(`\nLighthouse, ${pass}${suffix && `, shard ${shard.index} of ${shard.count}`}: ${routes.length} pages`);
-      const args = ['lhci', 'autorun', `--config=lighthouse/${config}.json`, ...flags,
-        ...routes.map(url => `--collect.url=${url}`), `--upload.outputDir=.lighthouseci/${pass}${suffix}`];
+      console.log(
+        `\nLighthouse, ${pass}${suffix && `, shard ${shard.index} of ${shard.count}`}: ${routes.length} pages`,
+      );
+      const args = [
+        'lhci',
+        'autorun',
+        `--config=lighthouse/${config}.json`,
+        ...flags,
+        ...routes.map((url) => `--collect.url=${url}`),
+        `--upload.outputDir=.lighthouseci/${pass}${suffix}`,
+      ];
       return spawnSync('bunx', args, { stdio: 'inherit' }).status !== 0;
     });
     if (failed.length) {

@@ -13,7 +13,10 @@ test('stableJson sorts keys so parse order never creates a diff', () => {
 
 test('unchanged Facts keep refreshedAt, so the weekly run commits nothing', () => {
   const previous = fixtureSnapshot();
-  const reordered = { works: Object.fromEntries(Object.entries(previous.works).reverse()), contributions: [...previous.contributions].reverse() };
+  const reordered = {
+    works: Object.fromEntries(Object.entries(previous.works).reverse()),
+    contributions: [...previous.contributions].reverse(),
+  };
   const { snapshot, changed } = mergeSnapshot(previous, reordered, later);
   assert.equal(changed, false);
   assert.equal(snapshot.refreshedAt, previous.refreshedAt);
@@ -22,20 +25,47 @@ test('unchanged Facts keep refreshedAt, so the weekly run commits nothing', () =
 test('a changed Fact bumps refreshedAt and sorts Contributions newest first', () => {
   const previous = fixtureSnapshot();
   const next = structuredClone({ works: previous.works, contributions: previous.contributions });
-  next.works['deadhead']!.packages = [{ registry: 'npm', name: 'deadhead', published: true, version: '0.4.0', releasedAt: '2026-11-15T10:00:00.000Z', url: 'https://www.npmjs.com/package/deadhead' }];
+  next.works['deadhead']!.packages = [
+    {
+      registry: 'npm',
+      name: 'deadhead',
+      published: true,
+      version: '0.4.0',
+      releasedAt: '2026-11-15T10:00:00.000Z',
+      url: 'https://www.npmjs.com/package/deadhead',
+    },
+  ];
   const { snapshot, changed } = mergeSnapshot(previous, next, later);
   assert.equal(changed, true);
   assert.equal(snapshot.refreshedAt, later.toISOString());
-  assert.deepEqual(snapshot.contributions.map(c => c.number), [102, 7, 101]);
+  assert.deepEqual(
+    snapshot.contributions.map((c) => c.number),
+    [102, 7, 101],
+  );
 });
 
 test('describeChanges writes a reviewable line per Fact change', () => {
   const previous = fixtureSnapshot();
   const next = structuredClone(previous);
-  next.works['deadhead']!.packages = [{ registry: 'npm', name: 'deadhead', published: true, version: '0.4.0', releasedAt: '2026-11-15T10:00:00.000Z', url: 'https://www.npmjs.com/package/deadhead' }];
+  next.works['deadhead']!.packages = [
+    {
+      registry: 'npm',
+      name: 'deadhead',
+      published: true,
+      version: '0.4.0',
+      releasedAt: '2026-11-15T10:00:00.000Z',
+      url: 'https://www.npmjs.com/package/deadhead',
+    },
+  ];
   publicRepo(next.works['deadhead'])!.commitCount = 420;
   next.works['one']!.icon = { file: 'icons/one.svg', sha256: 'b'.repeat(64) };
-  next.contributions.unshift({ upstream: 'immich-app/immich', number: 5, title: 'Fix', url: 'https://github.com/immich-app/immich/pull/5', mergedAt: '2026-11-10T00:00:00Z' });
+  next.contributions.unshift({
+    upstream: 'immich-app/immich',
+    number: 5,
+    title: 'Fix',
+    url: 'https://github.com/immich-app/immich/pull/5',
+    mergedAt: '2026-11-10T00:00:00Z',
+  });
   assert.deepEqual(describeChanges(previous, next), [
     'deadhead: npm deadhead 0.3.1 → 0.4.0',
     'deadhead: 412 → 420 commits',
@@ -69,7 +99,7 @@ test('describeChanges names a repository that turned public or private', () => {
   ]);
 });
 
-test('describeChanges names a change in a highlighted pull\'s review discussion', () => {
+test("describeChanges names a change in a highlighted pull's review discussion", () => {
   const previous = fixtureSnapshot();
   const next = structuredClone(previous);
   next.contributions[2]!.discussion = { comments: 5 };
@@ -82,7 +112,16 @@ test('describeChanges still names a Work or the contributions when only an unlis
   const previous = fixtureSnapshot();
   const next = structuredClone(previous);
   publicRepo(next.works['deadhead'])!.lastCommit = '2026-11-12T10:00:00Z';
-  next.works['deadhead']!.packages = [{ registry: 'npm', name: 'deadhead', published: true, version: '0.3.1', releasedAt: '2026-10-21T10:00:00.000Z', url: 'https://www.npmjs.com/package/deadhead' }];
+  next.works['deadhead']!.packages = [
+    {
+      registry: 'npm',
+      name: 'deadhead',
+      published: true,
+      version: '0.3.1',
+      releasedAt: '2026-10-21T10:00:00.000Z',
+      url: 'https://www.npmjs.com/package/deadhead',
+    },
+  ];
   next.contributions[0]!.title = 'Handle the base path in the sitemap';
   assert.deepEqual(describeChanges(previous, next), ['deadhead: Facts updated', 'contributions updated']);
   publicRepo(next.works['deadhead'])!.commitCount = 413;
@@ -95,7 +134,13 @@ test('describeChanges names a site measured, held or dropped, and nothing while 
   const next = structuredClone(previous);
   next.works['deadhead']!.lighthouse = { held: true, site: 'https://deadhead.cevdet.ch/' };
   delete next.works['one']!.lighthouse;
-  next.works['astro-minimal-template']!.lighthouse = { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-16T06:00:00.000Z' };
+  next.works['astro-minimal-template']!.lighthouse = {
+    performance: 100,
+    accessibility: 100,
+    bestPractices: 100,
+    seo: 100,
+    measuredAt: '2026-11-16T06:00:00.000Z',
+  };
   assert.deepEqual(describeChanges(previous, next), [
     'astro-minimal-template: Lighthouse measured, 100 in all four categories',
     'deadhead: Lighthouse held on deadhead.cevdet.ch, under 100 with no earlier scores to show',
@@ -107,7 +152,11 @@ test('describeChanges names a site measured, held or dropped, and nothing while 
 test('describeChanges names a site measured afresh, even with the same scores', () => {
   const previous = fixtureSnapshot();
   const next = structuredClone(previous);
-  next.works['one']!.lighthouse = { ...previous.works['one']!.lighthouse!, measuredAt: '2026-11-16T06:00:00.000Z', site: 'https://one.cevdet.ch/' };
+  next.works['one']!.lighthouse = {
+    ...previous.works['one']!.lighthouse!,
+    measuredAt: '2026-11-16T06:00:00.000Z',
+    site: 'https://one.cevdet.ch/',
+  };
   assert.deepEqual(describeChanges(previous, next), [
     'one: Lighthouse measured on one.cevdet.ch, 100 in all four categories',
   ]);
@@ -119,10 +168,19 @@ test('describeChanges names a site measured afresh, even with the same scores', 
 });
 
 test('a Snapshot holds Lighthouse scores of 100 or none, never a lower one', async () => {
-  const committed = JSON.parse(await readFile(new URL('../../src/facts/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
+  const committed = JSON.parse(
+    await readFile(new URL('../../src/facts/snapshot.json', import.meta.url), 'utf8'),
+  ) as Snapshot;
   assert.equal(snapshotSchema.safeParse(committed).success, true);
-  const withLighthouse = (lighthouse: object) => snapshotSchema.safeParse({ ...fixtureSnapshot(), works: { one: { packages: [], lighthouse } } }).success;
-  const scores = { performance: 100, accessibility: 100, bestPractices: 100, seo: 100, measuredAt: '2026-11-16T06:00:00.000Z' };
+  const withLighthouse = (lighthouse: object) =>
+    snapshotSchema.safeParse({ ...fixtureSnapshot(), works: { one: { packages: [], lighthouse } } }).success;
+  const scores = {
+    performance: 100,
+    accessibility: 100,
+    bestPractices: 100,
+    seo: 100,
+    measuredAt: '2026-11-16T06:00:00.000Z',
+  };
   assert.equal(withLighthouse(scores), true);
   assert.equal(withLighthouse({ ...scores, seo: 99 }), false);
   assert.equal(withLighthouse({ held: true, site: 'https://one.cevdet.ch/' }), true);

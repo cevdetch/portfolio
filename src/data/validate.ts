@@ -11,7 +11,11 @@ import { fillBio, fullName } from './profile.ts';
 import { caseStudyHeadings, caseStudySections, lintText } from './story-lint.ts';
 import { escapeRegExp, fillCvLine } from './views.ts';
 
-export interface WorkEntry { id: string; data: Work; body: string }
+export interface WorkEntry {
+  id: string;
+  data: Work;
+  body: string;
+}
 export interface Portfolio {
   profile: Profile;
   techs: readonly Tech[];
@@ -24,7 +28,11 @@ export interface Portfolio {
   frenchCv: FrenchCv;
 }
 
-function lintAll(where: string, fields: Record<string, string | readonly string[] | undefined>, pronounFree: boolean): string[] {
+function lintAll(
+  where: string,
+  fields: Record<string, string | readonly string[] | undefined>,
+  pronounFree: boolean,
+): string[] {
   return Object.entries(fields).flatMap(([name, value]) => {
     if (value === undefined) return [];
     if (typeof value === 'string') return lintText(`${where} ${name}`, value, pronounFree);
@@ -58,7 +66,8 @@ function ruleCountErrors(at: string, data: Work, total: number): string[] {
   });
   data.highlights.forEach((text, index) => {
     for (const match of text.matchAll(/([\d,]+) sourced rules/g)) {
-      if (leadingNumber(match[1]!) !== total) errors.push(`${at} highlights[${index}]: says ${match[1]} sourced rules; the Snapshot counts ${total}`);
+      if (leadingNumber(match[1]!) !== total)
+        errors.push(`${at} highlights[${index}]: says ${match[1]} sourced rules; the Snapshot counts ${total}`);
     }
   });
   return errors;
@@ -102,7 +111,8 @@ function skillErrors(owner: string, skills: CvChoices['skills'], techIds: Readon
 }
 
 // Whole words, accents included, so "schéma" does not read as "ma".
-const frenchPronoun = /(?<![\p{L}\p{N}])(?:j['’]|(?:je|moi|mon|ma|mes|nous|notre|nos|il|elle|ils|elles)(?![\p{L}\p{N}]))/iu;
+const frenchPronoun =
+  /(?<![\p{L}\p{N}])(?:j['’]|(?:je|moi|mon|ma|mes|nous|notre|nos|il|elle|ils|elles)(?![\p{L}\p{N}]))/iu;
 
 /** Every id must exist, and every Education, Experience and language of the shared data must have its French text. */
 function frenchCvErrors(p: Portfolio, facts: Snapshot, techIds: ReadonlySet<string>): string[] {
@@ -112,39 +122,63 @@ function frenchCvErrors(p: Portfolio, facts: Snapshot, techIds: ReadonlySet<stri
     for (const key of given) if (!expected.includes(key)) errors.push(`cv.fr ${what}: unknown "${key}"`);
     for (const key of expected) if (!given.includes(key)) errors.push(`cv.fr ${what}: "${key}" has no French text`);
   };
-  cover('education', Object.keys(cv.education), p.education.map(entry => entry.id));
-  cover('experience', Object.keys(cv.experience), p.experience.map(entry => entry.id));
-  cover('languages', Object.keys(cv.languages), p.profile.languages.map(language => language.name));
-  const workIds = new Set(p.works.map(work => work.id));
+  cover(
+    'education',
+    Object.keys(cv.education),
+    p.education.map((entry) => entry.id),
+  );
+  cover(
+    'experience',
+    Object.keys(cv.experience),
+    p.experience.map((entry) => entry.id),
+  );
+  cover(
+    'languages',
+    Object.keys(cv.languages),
+    p.profile.languages.map((language) => language.name),
+  );
+  const workIds = new Set(p.works.map((work) => work.id));
   cv.projects.forEach((project, index) => {
     const at = `cv.fr projects[${index}]`;
-    if (!workIds.has(project.work)) { errors.push(`${at}: unknown Work "${project.work}"`); return; }
+    if (!workIds.has(project.work)) {
+      errors.push(`${at}: unknown Work "${project.work}"`);
+      return;
+    }
     project.highlights.forEach((text, position) => {
-      errors.push(...fillCvLine(text, facts.works[project.work]).problems.map(problem => `${at} highlights[${position}]: ${problem}`));
+      errors.push(
+        ...fillCvLine(text, facts.works[project.work]).problems.map(
+          (problem) => `${at} highlights[${position}]: ${problem}`,
+        ),
+      );
     });
   });
   errors.push(...skillErrors('cv.fr', cv.skills, techIds));
   const story: Record<string, readonly string[]> = {
     headline: [cv.headline],
     summary: [cv.summary],
-    education: Object.values(cv.education).flatMap(entry => entry.note ?? []),
-    experience: Object.values(cv.experience).flatMap(entry => [entry.role, ...entry.highlights]),
-    projects: cv.projects.flatMap(project => [project.summary, ...project.highlights]),
-    interests: cv.interests.map(interest => interest.details),
+    education: Object.values(cv.education).flatMap((entry) => entry.note ?? []),
+    experience: Object.values(cv.experience).flatMap((entry) => [entry.role, ...entry.highlights]),
+    projects: cv.projects.flatMap((project) => [project.summary, ...project.highlights]),
+    interests: cv.interests.map((interest) => interest.details),
   };
   errors.push(...lintAll('cv.fr', story, false));
   for (const [name, texts] of Object.entries(story)) {
-    if (texts.some(text => frenchPronoun.test(text))) errors.push(`cv.fr ${name}: Story is verb-led and pronoun-free`);
+    if (texts.some((text) => frenchPronoun.test(text)))
+      errors.push(`cv.fr ${name}: Story is verb-led and pronoun-free`);
   }
   return errors;
 }
 
 export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
   const errors: string[] = [];
-  const techIds = new Set(p.techs.map(tech => tech.id));
-  const workIds = new Set(p.works.map(work => work.id));
-  const tech = (where: string, ref: string) => { if (!techIds.has(ref)) errors.push(`${where}: unknown Tech "${ref}"`); };
-  const work = (where: string, ref: string) => { if (!workIds.has(ref)) errors.push(`${where}: unknown Work "${ref}"`); };
+  const techIds = new Set(p.techs.map((tech) => tech.id));
+  const workIds = new Set(p.works.map((work) => work.id));
+  const tech = (where: string, ref: string) => {
+    if (!techIds.has(ref)) errors.push(`${where}: unknown Tech "${ref}"`);
+  };
+  const work = (where: string, ref: string) => {
+    if (!workIds.has(ref)) errors.push(`${where}: unknown Work "${ref}"`);
+  };
 
   const labels = new Set<string>();
   for (const { label } of p.techs) {
@@ -154,38 +188,62 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
 
   for (const { id, data, body } of p.works) {
     const at = `work/${id}`;
-    data.stack.forEach(ref => tech(`${at} stack`, ref));
+    data.stack.forEach((ref) => tech(`${at} stack`, ref));
     if (data.repo && data.repo.split('/')[1] !== id) errors.push(`${at}: slug must equal the repo name (${data.repo})`);
     if (data.featured !== (data.order !== undefined)) errors.push(`${at}: featured and order go together`);
     const headings = caseStudyHeadings(body);
     if (headings.join() !== caseStudySections.join()) {
-      errors.push(`${at}: Case study sections must be ${caseStudySections.join(', ')}; found ${headings.join(', ') || 'none'}`);
+      errors.push(
+        `${at}: Case study sections must be ${caseStudySections.join(', ')}; found ${headings.join(', ') || 'none'}`,
+      );
     }
-    errors.push(...lintAll(at, { title: data.title, searchPhrase: data.searchPhrase, tagline: data.tagline, role: data.role }, false));
-    errors.push(...lintAll(at, { summary: data.summary, highlights: data.highlights, cvLine: data.cvLine, caveat: data.caveat }, true));
-    if (data.cvLine) errors.push(...fillCvLine(data.cvLine, facts.works[id]).problems.map(problem => `${at} cvLine: ${problem}`));
-    errors.push(...lintAll(at, { body }, false).filter(problem => problem.endsWith('placeholder text')));
+    errors.push(
+      ...lintAll(
+        at,
+        { title: data.title, searchPhrase: data.searchPhrase, tagline: data.tagline, role: data.role },
+        false,
+      ),
+    );
+    errors.push(
+      ...lintAll(
+        at,
+        { summary: data.summary, highlights: data.highlights, cvLine: data.cvLine, caveat: data.caveat },
+        true,
+      ),
+    );
+    if (data.cvLine)
+      errors.push(...fillCvLine(data.cvLine, facts.works[id]).problems.map((problem) => `${at} cvLine: ${problem}`));
+    errors.push(...lintAll(at, { body }, false).filter((problem) => problem.endsWith('placeholder text')));
     data.metrics.forEach((metric, index) => {
-      errors.push(...lintAll(`${at} metrics[${index}]`, { label: metric.label, 'headline label': metric.headline?.label }, false));
+      errors.push(
+        ...lintAll(`${at} metrics[${index}]`, { label: metric.label, 'headline label': metric.headline?.label }, false),
+      );
     });
     // Every surface links a repo only once the Snapshot has found it public; a missing entry is an unrefreshed Story.
-    if (data.repo && facts.works[id] && !facts.works[id].repo) errors.push(`${at}: no repository Facts in the Snapshot; run bun run fetch-facts`);
+    if (data.repo && facts.works[id] && !facts.works[id].repo)
+      errors.push(`${at}: no repository Facts in the Snapshot; run bun run fetch-facts`);
     const sourced = data.repo || data.site || data.packages.length > 0 || data.pkgbuilds;
     if (sourced && !facts.works[id]) errors.push(`${at}: no Facts in the Snapshot; run bun run fetch-facts`);
     // The Work page and the home Number show a site's scores; one no refresh has measured would quietly drop out of
     // both. A held site passes: the Snapshot says why it has none.
-    if (data.site && facts.works[id] && !facts.works[id].lighthouse) errors.push(`${at}: no Lighthouse Facts in the Snapshot; run bun run fetch-facts with PSI_API_KEY set`);
+    if (data.site && facts.works[id] && !facts.works[id].lighthouse)
+      errors.push(`${at}: no Lighthouse Facts in the Snapshot; run bun run fetch-facts with PSI_API_KEY set`);
     // Scores from a site the Work has moved away from would be published, and linked, as the new site's.
     const measured = facts.works[id]?.lighthouse?.site;
     if (data.site && measured && measured !== data.site) {
-      errors.push(`${at}: Lighthouse Facts measured on ${measured}, not the site ${data.site}; run bun run fetch-facts with PSI_API_KEY set`);
+      errors.push(
+        `${at}: Lighthouse Facts measured on ${measured}, not the site ${data.site}; run bun run fetch-facts with PSI_API_KEY set`,
+      );
     }
     if (data.rules && !data.repo) errors.push(`${at}: rules are counted from a repo, and this Work has none`);
-    else if (data.rules && facts.works[id] && !facts.works[id].rules) errors.push(`${at}: no rule counts in the Snapshot; run bun run fetch-facts`);
+    else if (data.rules && facts.works[id] && !facts.works[id].rules)
+      errors.push(`${at}: no rule counts in the Snapshot; run bun run fetch-facts`);
     const rules = facts.works[id]?.rules;
     if (rules) errors.push(...ruleCountErrors(at, data, rules.total));
   }
-  const orders = p.works.flatMap(({ data }) => data.featured && data.order !== undefined ? [data.order] : []).sort((a, b) => a - b);
+  const orders = p.works
+    .flatMap(({ data }) => (data.featured && data.order !== undefined ? [data.order] : []))
+    .sort((a, b) => a - b);
   if (orders.some((order, index) => order !== index + 1)) {
     errors.push(`work: Featured order must run 1..${orders.length} without gaps (found ${orders.join(', ')})`);
   }
@@ -194,7 +252,7 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
   }
 
   for (const entry of p.experience) {
-    entry.stack.forEach(ref => tech(`experience/${entry.id} stack`, ref));
+    entry.stack.forEach((ref) => tech(`experience/${entry.id} stack`, ref));
     errors.push(...lintAll(`experience/${entry.id}`, { highlights: entry.highlights }, true));
   }
   for (const entry of p.education) errors.push(...lintAll(`education/${entry.id}`, { note: entry.note }, true));
@@ -208,26 +266,35 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
     });
   }
 
-  p.profile.services.forEach(service => service.evidence.forEach(ref => work(`profile service ${service.id}`, ref)));
+  p.profile.services.forEach((service) =>
+    service.evidence.forEach((ref) => work(`profile service ${service.id}`, ref)),
+  );
   work('profile writing', p.profile.writing);
-  errors.push(...lintAll('profile', { headline: p.profile.headline, bio: p.profile.bio, proof: p.profile.proof, about: p.profile.about }, true));
+  errors.push(
+    ...lintAll(
+      'profile',
+      { headline: p.profile.headline, bio: p.profile.bio, proof: p.profile.proof, about: p.profile.about },
+      true,
+    ),
+  );
   errors.push(...lintAll('profile introductions', p.profile.introductions, true));
   // Read alone in search results and link previews, the headline has to say who and where.
   for (const part of [fullName(p.profile), p.profile.jobTitle, p.profile.country]) {
-    if (!p.profile.headline.toLowerCase().includes(part.toLowerCase())) errors.push(`profile headline: must name "${part}"`);
+    if (!p.profile.headline.toLowerCase().includes(part.toLowerCase()))
+      errors.push(`profile headline: must name "${part}"`);
   }
-  errors.push(...fillBio(p.profile.bio, p.education).problems.map(problem => `profile bio: ${problem}`));
+  errors.push(...fillBio(p.profile.bio, p.education).problems.map((problem) => `profile bio: ${problem}`));
   p.profile.proofWorks.forEach((ref, index) => {
     const at = `profile proofWorks[${index}]`;
     work(at, ref);
-    const linked = p.works.find(entry => entry.id === ref);
+    const linked = p.works.find((entry) => entry.id === ref);
     if (linked) errors.push(...proofLinkErrors(at, p.profile.proof, linked));
   });
   p.profile.homeMetrics.forEach((pin, index) => {
     const at = `profile homeMetrics[${index}]`;
     work(at, pin.work);
-    const linked = p.works.find(entry => entry.id === pin.work);
-    if (linked && !linked.data.metrics.some(metric => metric.label === pin.label)) {
+    const linked = p.works.find((entry) => entry.id === pin.work);
+    if (linked && !linked.data.metrics.some((metric) => metric.label === pin.label)) {
       errors.push(`${at}: Work "${pin.work}" has no Metric "${pin.label}"`);
     }
   });
@@ -243,7 +310,15 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
   p.profile.interests.forEach((interest, index) => {
     const at = `profile interests[${index}]`;
     errors.push(...lintAll(at, { label: interest.label, details: interest.details }, true));
-    if (interest.work) errors.push(...interestLinkErrors(at, interest.details, p.works.find(entry => entry.id === interest.work), interest.work));
+    if (interest.work)
+      errors.push(
+        ...interestLinkErrors(
+          at,
+          interest.details,
+          p.works.find((entry) => entry.id === interest.work),
+          interest.work,
+        ),
+      );
   });
 
   const merged = new Map<string, Set<number>>();
@@ -255,9 +330,12 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
   for (const upstream of p.contributions.upstreams) {
     const at = `contributions/${upstream.repo}`;
     const numbers = merged.get(upstream.repo);
-    if (!numbers) { errors.push(`${at}: no merged Contribution in the Snapshot`); continue; }
-    upstream.techs.forEach(ref => tech(at, ref));
-    upstream.works.forEach(ref => work(at, ref));
+    if (!numbers) {
+      errors.push(`${at}: no merged Contribution in the Snapshot`);
+      continue;
+    }
+    upstream.techs.forEach((ref) => tech(at, ref));
+    upstream.works.forEach((ref) => work(at, ref));
     for (const number of Object.keys(upstream.pulls)) {
       if (!numbers.has(Number(number))) errors.push(`${at}#${number}: not in the Snapshot`);
     }
@@ -266,19 +344,20 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
       if (pull.hidden && pull.highlight) errors.push(`${at}#${number}: a hidden pull cannot be a highlight`);
     }
   }
-  errors.push(...cvErrors(p.cv, new Map(p.works.map(entry => [entry.id, entry])), techIds));
+  errors.push(...cvErrors(p.cv, new Map(p.works.map((entry) => [entry.id, entry])), techIds));
   errors.push(...frenchCvErrors(p, facts, techIds));
 
   // A refresh can surface a merged pull for an Upstream no one has labelled yet; without a base label it
   // would show its raw repository id in Contribution highlights or Recently shipped.
-  const upstreamsByRepo = new Map(p.contributions.upstreams.map(upstream => [upstream.repo, upstream] as const));
+  const upstreamsByRepo = new Map(p.contributions.upstreams.map((upstream) => [upstream.repo, upstream] as const));
   for (const [repo, numbers] of merged) {
     const upstream = upstreamsByRepo.get(repo);
-    const visible = [...numbers].some(number => !upstream?.pulls[String(number)]?.hidden);
-    if (visible && !upstream?.label) errors.push(`contributions/${repo}: a merged pull has no label in the base Upstreams`);
+    const visible = [...numbers].some((number) => !upstream?.pulls[String(number)]?.hidden);
+    if (visible && !upstream?.label)
+      errors.push(`contributions/${repo}: a merged pull has no label in the base Upstreams`);
   }
 
-  const upstreamLabels = new Map(p.contributions.upstreams.map(upstream => [upstream.repo, upstream.label] as const));
+  const upstreamLabels = new Map(p.contributions.upstreams.map((upstream) => [upstream.repo, upstream.label] as const));
   const themeIds = new Set<string>();
   // A repo's theme line only makes sense once: tracked by theme position, so two themes that happen to
   // share an (invalid, duplicate) id still count as two themes for this check.

@@ -28,18 +28,20 @@ export function headlineMatchesValue(value: string, headlineValue: string): bool
   return Math.round(Number(full[1]!.replaceAll(',', ''))) === Number(headline[1]!);
 }
 
-export const metricSchema = z.strictObject({
-  label: line(60),
-  value: line(40),
-  measuredAt: isoDate,
-  source: z.strictObject({ label: line(120), url: httpsUrl.optional() }),
-  // The numbers strip's short form: value derived from the full value above (see headlineMatchesValue), so it
-  // can never drift from the sourced Metric it summarises.
-  headline: z.strictObject({ value: line(12), label: line(60) }).optional(),
-}).refine(metric => !metric.headline || headlineMatchesValue(metric.value, metric.headline.value), {
-  message: 'headline value must be the value\'s leading number, or that percentage rounded to whole units',
-  path: ['headline', 'value'],
-});
+export const metricSchema = z
+  .strictObject({
+    label: line(60),
+    value: line(40),
+    measuredAt: isoDate,
+    source: z.strictObject({ label: line(120), url: httpsUrl.optional() }),
+    // The numbers strip's short form: value derived from the full value above (see headlineMatchesValue), so it
+    // can never drift from the sourced Metric it summarises.
+    headline: z.strictObject({ value: line(12), label: line(60) }).optional(),
+  })
+  .refine((metric) => !metric.headline || headlineMatchesValue(metric.value, metric.headline.value), {
+    message: "headline value must be the value's leading number, or that percentage rounded to whole units",
+    path: ['headline', 'value'],
+  });
 export type Metric = z.infer<typeof metricSchema>;
 
 const packageRefSchema = z.strictObject({
@@ -57,7 +59,10 @@ const neutral = {
   // The Work's public GitHub repository. fetch-facts fetches it and keeps recording it as private if a later
   // run finds it 404ing after once being public (see repoFactsSchema). A repository that is private from the
   // start is never named: use `source: 'private'` below instead and leave this unset.
-  repo: z.string().regex(/^cevdetch\/[A-Za-z0-9._-]+$/).optional(),
+  repo: z
+    .string()
+    .regex(/^cevdetch\/[A-Za-z0-9._-]+$/)
+    .optional(),
   // Declares the Work's source private without naming the repository. The Work page shows "Source private"
   // from this field alone, fetch-facts never queries for it, and the Snapshot holds no repository Facts.
   // Mutually exclusive with `repo`, which is for a repository that is itself named because it is public.
@@ -91,9 +96,13 @@ const story = {
   cvLine: line(200).optional(),
 };
 
-export const workSchema = z.strictObject({ ...neutral, ...story }).refine(work => !(work.source === 'private' && work.repo), {
-  message: 'source: private cannot be combined with repo; a private source has no repository to name',
-  path: ['source'],
-});
+export const workSchema = z
+  .strictObject({ ...neutral, ...story })
+  .refine((work) => !(work.source === 'private' && work.repo), {
+    message: 'source: private cannot be combined with repo; a private source has no repository to name',
+    path: ['source'],
+  });
 export type Work = z.infer<typeof workSchema>;
-export const workTranslationSchema = z.strictObject(Object.fromEntries(Object.entries(story).map(([k, v]) => [k, v.optional()])));
+export const workTranslationSchema = z.strictObject(
+  Object.fromEntries(Object.entries(story).map(([k, v]) => [k, v.optional()])),
+);

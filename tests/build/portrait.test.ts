@@ -10,7 +10,7 @@ const component = new URL('../../src/components/Portrait.astro', import.meta.url
 /** Each <img> tag in the page, as its raw attribute string. */
 const images = (html: string) => [...html.matchAll(/<img\b([^>]*)>/g)].map(([, attributes]) => attributes!);
 
-test('the portrait offers 1x, 1.5x and 2x of 208 CSS px, and only the prioritised copy asks for high fetch priority', async t => {
+test('the portrait offers 1x, 1.5x and 2x of 208 CSS px, and only the prioritised copy asks for high fetch priority', async (t) => {
   const fixture = await createBuildFixture({
     configSource: "export default { site: 'https://example.test' };",
     pages: {
@@ -22,8 +22,12 @@ import Portrait from ${JSON.stringify(component)};
   });
   t.after(() => fixture.cleanup());
   await mkdir(new URL('src/assets/portrait/', fixture.root), { recursive: true });
-  await writeFile(new URL(`src/assets/portrait/${portraitFile}`, fixture.root),
-    await sharp({ create: { width: 1200, height: 1200, channels: 3, background: { r: 90, g: 90, b: 90 } } }).jpeg().toBuffer());
+  await writeFile(
+    new URL(`src/assets/portrait/${portraitFile}`, fixture.root),
+    await sharp({ create: { width: 1200, height: 1200, channels: 3, background: { r: 90, g: 90, b: 90 } } })
+      .jpeg()
+      .toBuffer(),
+  );
   const result = await fixture.build();
   assert.equal(result.code, 0, result.log);
   const html = await readFile(new URL('index.html', result.outDir), 'utf8');

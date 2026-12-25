@@ -12,29 +12,50 @@ const data = await loadPortfolio();
 const { profile } = data;
 // Employment first: the placement line for employers, then the other kinds of work; one line when there is no employment.
 const placement = placementLine(profile);
-const availability = placement ? otherWorkLine(profile.availability, profile.country) : availabilityLine(profile.availability, profile.country);
+const availability = placement
+  ? otherWorkLine(profile.availability, profile.country)
+  : availabilityLine(profile.availability, profile.country);
 const firstCited = firstCitations(profile.services);
 ---
 
-<Layout title={pageTitle(profile, 'Hire a web developer for fast sites and SEO audits')} description={`Hire ${fullName(profile)} for fast websites, SEO and metadata audits, or Astro starters and upkeep: what is on offer, how a project runs and how to get in touch.`}>
+<Layout
+  title={pageTitle(profile, 'Hire a web developer for fast sites and SEO audits')}
+  description={`Hire ${fullName(profile)} for fast websites, SEO and metadata audits, or Astro starters and upkeep: what is on offer, how a project runs and how to get in touch.`}
+>
   <Station>
     <h1>Work with me</h1>
     <div class="intro">
       {placement && <p class="lede">{placement}</p>}
       {availability && <p class="lede">{availability}</p>}
     </div>
-    <p class="actions"><Key href={mailtoHref(profile)}>Email {profile.email}</Key><Key href="/cv.pdf" secondary icon="document">CV (PDF)</Key></p>
+    <p class="actions">
+      <Key href={mailtoHref(profile)}>Email {profile.email}</Key>
+      <Key href="/cv.pdf" secondary icon="document">CV (PDF)</Key>
+    </p>
   </Station>
 
   <div class="wrap">
     <Board id="services" caption="Services" columns={['Service', 'What you get', 'Evidence']}>
       {profile.services.map((service, index) => (
         <tr>
-          <td class="what"><strong>{service.name}</strong></td>
+          <td class="what">
+            <strong>{service.name}</strong>
+          </td>
           <td>{service.summary}</td>
           <td>
-            {service.evidence.map((id, index) => <>{index > 0 && ', '}<a href={`/work/${id}/`}>{data.work(id).data.title}</a></>)}
-            {firstCited[index]!.map(id => data.work(id).data).filter(work => work.caveat).map(work => <p class="caveat">{work.title}: {work.caveat}</p>)}
+            {service.evidence.map((id, index) => (
+              <>
+                {index > 0 && ', '}
+                <a href={`/work/${id}/`}>{data.work(id).data.title}</a>
+              </>
+            ))}
+            {firstCited[index]!.map((id) => data.work(id).data)
+              .filter((work) => work.caveat)
+              .map((work) => (
+                <p class="caveat">
+                  {work.title}: {work.caveat}
+                </p>
+              ))}
           </td>
         </tr>
       ))}
@@ -44,13 +65,17 @@ const firstCited = firstCitations(profile.services);
       <h2 id="how-i-work">How I work</h2>
       {/* Numbered because the order is the information. */}
       <ol class="steps">
-        {profile.process.map(step => <li><strong>{step.title}</strong> {step.detail}</li>)}
+        {profile.process.map((step) => (
+          <li>
+            <strong>{step.title}</strong> {step.detail}
+          </li>
+        ))}
       </ol>
     </section>
 
     <section class="block" aria-labelledby="contact">
       <h2 id="contact">Contact</h2>
-      <Contact profile={profile} socials={profile.socials.filter(social => social.network !== 'npm')} />
+      <Contact profile={profile} socials={profile.socials.filter((social) => social.network !== 'npm')} />
     </section>
   </div>
 </Layout>

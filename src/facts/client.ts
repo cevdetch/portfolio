@@ -41,7 +41,7 @@ export function createClient(token: string | undefined, fetcher: typeof fetch = 
   return {
     async json<T>(url: string) {
       const response = await get(url);
-      return response && { data: await response.json() as T, headers: response.headers };
+      return response && { data: (await response.json()) as T, headers: response.headers };
     },
     async text(url: string) {
       const response = await get(url);

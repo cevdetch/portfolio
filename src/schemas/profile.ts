@@ -1,8 +1,13 @@
 import { z } from 'astro/zod';
 import { httpsUrl, id, line } from './common.ts';
 
-const timeZone = z.string().refine(zone => {
-  try { new Intl.DateTimeFormat('en', { timeZone: zone }); return true; } catch { return false; }
+const timeZone = z.string().refine((zone) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
 }, 'Use an IANA time zone.');
 
 // Employment leads wherever the kinds of work are listed, so the data order is the page order.
@@ -11,10 +16,14 @@ const kindsOfWork = ['employment', 'contract', 'freelance'] as const;
 const availability = z.strictObject({
   capacity: z.enum(['part-time', 'full-time']),
   timeZone,
-  openTo: z.array(z.enum(kindsOfWork)).min(1).refine(
-    kinds => kinds.every((kind, index) => index === 0 || kindsOfWork.indexOf(kind) > kindsOfWork.indexOf(kinds[index - 1]!)),
-    'List each kind of work once, employment first, then contract, then freelance.',
-  ),
+  openTo: z
+    .array(z.enum(kindsOfWork))
+    .min(1)
+    .refine(
+      (kinds) =>
+        kinds.every((kind, index) => index === 0 || kindsOfWork.indexOf(kind) > kindsOfWork.indexOf(kinds[index - 1]!)),
+      'List each kind of work once, employment first, then contract, then freelance.',
+    ),
   // Employment includes internships; /hire/ says so beside the roles.
   internships: z.boolean().default(false),
   workplace: z.array(z.enum(['remote', 'local'])).min(1),
@@ -56,23 +65,35 @@ export const profileSchema = z.strictObject({
   availability,
   // How a project runs, in three steps for /hire/. Story, linted.
   process: z.array(z.strictObject({ title: line(60), detail: line(200) })).length(3),
-  services: z.array(z.strictObject({
-    id,
-    name: line(60),
-    summary: line(200),
-    evidence: z.array(id).default([]),
-  })).min(1),
-  languages: z.array(z.strictObject({
-    name: line(30),
-    level: z.enum(['native', 'C2', 'C1', 'B2', 'B1', 'A2', 'A1']),
-  })).min(1),
-  interests: z.array(z.strictObject({
-    label: line(30),
-    details: line(120),
-    // The CV prints only the interests marked true; /about/ prints them all.
-    cv: z.boolean(),
-    // A Work whose site the details name, so the CV can link it.
-    work: id.optional(),
-  })).default([]),
+  services: z
+    .array(
+      z.strictObject({
+        id,
+        name: line(60),
+        summary: line(200),
+        evidence: z.array(id).default([]),
+      }),
+    )
+    .min(1),
+  languages: z
+    .array(
+      z.strictObject({
+        name: line(30),
+        level: z.enum(['native', 'C2', 'C1', 'B2', 'B1', 'A2', 'A1']),
+      }),
+    )
+    .min(1),
+  interests: z
+    .array(
+      z.strictObject({
+        label: line(30),
+        details: line(120),
+        // The CV prints only the interests marked true; /about/ prints them all.
+        cv: z.boolean(),
+        // A Work whose site the details name, so the CV can link it.
+        work: id.optional(),
+      }),
+    )
+    .default([]),
 });
 export type Profile = z.infer<typeof profileSchema>;

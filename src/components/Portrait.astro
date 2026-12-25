@@ -18,6 +18,17 @@ const portrait = portraits[`/src/assets/portrait/${portraitFile}`]?.default;
 {portrait && (
   // AVIF with a JPEG fallback, at 1x, 1.5x and 2x of 208 CSS px, shown at 112 px in the one-column station; the
   // qualities are the encoder defaults in astro.config.mjs.
-  <Picture src={portrait} formats={['avif']} fallbackFormat="jpg" width={208} height={208} widths={[208, 312, 416]}
-    sizes="(max-width: 52rem) 112px, 208px" class={className} alt={alt} loading="eager" fetchpriority={priority ? 'high' : undefined} />
+  <Picture
+    src={portrait}
+    formats={['avif']}
+    fallbackFormat="jpg"
+    width={208}
+    height={208}
+    widths={[208, 312, 416]}
+    sizes="(max-width: 52rem) 112px, 208px"
+    class={className}
+    alt={alt}
+    loading="eager"
+    fetchpriority={priority ? 'high' : undefined}
+  />
 )}

@@ -13,31 +13,48 @@ let loaded: Promise<LoadedPortfolio> | undefined;
 /** Loads every collection and the Snapshot once per build; any invalid reference fails the build. */
 export function loadPortfolio(): Promise<LoadedPortfolio> {
   if (import.meta.env.DEV) return load();
-  return loaded ??= load();
+  return (loaded ??= load());
 }
 
 async function load(): Promise<LoadedPortfolio> {
   const [profiles, techs, works, experience, education, uses, contributions, cvs, frenchCvs] = await Promise.all([
-    getCollection('profile'), getCollection('tech'), getCollection('work'), getCollection('experience'),
-    getCollection('education'), getCollection('uses'), getCollection('contributions'), getCollection('cv'),
+    getCollection('profile'),
+    getCollection('tech'),
+    getCollection('work'),
+    getCollection('experience'),
+    getCollection('education'),
+    getCollection('uses'),
+    getCollection('contributions'),
+    getCollection('cv'),
     getCollection('frenchCv'),
   ]);
   const profile = profiles[0];
   const overrides = contributions[0];
   const cv = cvs[0];
   const frenchCv = frenchCvs[0];
-  if (profiles.length !== 1 || !profile || contributions.length !== 1 || !overrides || cvs.length !== 1 || !cv
-    || frenchCvs.length !== 1 || !frenchCv) {
+  if (
+    profiles.length !== 1 ||
+    !profile ||
+    contributions.length !== 1 ||
+    !overrides ||
+    cvs.length !== 1 ||
+    !cv ||
+    frenchCvs.length !== 1 ||
+    !frenchCv
+  ) {
     throw new Error('Expected exactly one profile.yaml, one contributions.yaml, one cv.yaml and one cv.fr.yaml.');
   }
   const portfolio: Portfolio = {
     profile: profile.data,
     // The registry's order is the order /skills/ and knowsAbout show.
-    techs: inSourceOrder(techs.map(entry => entry.data), (parse(techYaml) as { id: string }[]).map(tech => tech.id)),
-    works: works.map(entry => ({ id: entry.id, data: entry.data, body: entry.body ?? '' })),
-    experience: newestFirst(experience.map(entry => entry.data)),
-    education: newestFirst(education.map(entry => entry.data)),
-    uses: uses.map(entry => ({ id: entry.id, data: entry.data })),
+    techs: inSourceOrder(
+      techs.map((entry) => entry.data),
+      (parse(techYaml) as { id: string }[]).map((tech) => tech.id),
+    ),
+    works: works.map((entry) => ({ id: entry.id, data: entry.data, body: entry.body ?? '' })),
+    experience: newestFirst(experience.map((entry) => entry.data)),
+    education: newestFirst(education.map((entry) => entry.data)),
+    uses: uses.map((entry) => ({ id: entry.id, data: entry.data })),
     contributions: overrides.data,
     cv: cv.data,
     frenchCv: frenchCv.data,

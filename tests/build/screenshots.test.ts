@@ -6,7 +6,9 @@ import { createBuildFixture } from '../helpers/build-fixture.ts';
 
 const component = new URL('../../src/components/Preview.astro', import.meta.url).href;
 const master = (width: number, height: number, r: number) =>
-  sharp({ create: { width, height, channels: 3, background: { r, g: 40, b: 40 } } }).webp({ lossless: true }).toBuffer();
+  sharp({ create: { width, height, channels: 3, background: { r, g: 40, b: 40 } } })
+    .webp({ lossless: true })
+    .toBuffer();
 const page = (props: string) => `---
 import Preview from ${JSON.stringify(component)};
 import desktopLight from '../assets/desktop-light.webp';
@@ -18,19 +20,30 @@ import phoneDark from '../assets/phone-dark.webp';
 
 /** Each <picture>: its class, then its children as the tag plus the attributes that pick and load a source. */
 function pictures(html: string): string[][] {
-  return [...html.matchAll(/<picture class="([^"]*)">(.*?)<\/picture>/gs)].map(([, className, inner]) => [className!,
+  return [...html.matchAll(/<picture class="([^"]*)">(.*?)<\/picture>/gs)].map(([, className, inner]) => [
+    className!,
     ...[...inner!.matchAll(/<(source|img)\b([^>]*)>/g)].map(([, tag, attributes]) => {
       const attribute = (name: string) => attributes!.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
-      return [tag, attribute('type') && `type=${attribute('type')}`, tag === 'img' && `${attribute('width')}x${attribute('height')}`,
-        attribute('loading'), attribute('fetchpriority')].filter(Boolean).join(' ');
-    })]);
+      return [
+        tag,
+        attribute('type') && `type=${attribute('type')}`,
+        tag === 'img' && `${attribute('width')}x${attribute('height')}`,
+        attribute('loading'),
+        attribute('fetchpriority'),
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }),
+  ]);
 }
 
-test('the preview compares both schemes per device, and shows a site without a dark theme as its one capture', async t => {
+test('the preview compares both schemes per device, and shows a site without a dark theme as its one capture', async (t) => {
   const fixture = await createBuildFixture({
     configSource: "export default { site: 'https://example.test' };",
     pages: {
-      'both.astro': page('{ desktop: { light: desktopLight, dark: desktopDark }, phone: { light: phoneLight, dark: phoneDark } }'),
+      'both.astro': page(
+        '{ desktop: { light: desktopLight, dark: desktopDark }, phone: { light: phoneLight, dark: phoneDark } }',
+      ),
       'light.astro': page('{ desktop: { light: desktopLight } }'),
     },
   });

@@ -7,14 +7,21 @@ import { cvSchema } from './cv.ts';
 export const frenchCvSchema = z.strictObject({
   headline: line(80),
   summary: line(300),
-  education: z.record(id, z.strictObject({ credential: line(80), field: line(80).optional(), note: line(160).optional() })),
+  education: z.record(
+    id,
+    z.strictObject({ credential: line(80), field: line(80).optional(), note: line(160).optional() }),
+  ),
   experience: z.record(id, z.strictObject({ role: line(80), highlights: z.array(line(240)).max(3) })),
   // In print order. A {rules} token in a highlight is filled from the Work's Facts.
-  projects: z.array(z.strictObject({
-    work: id,
-    summary: line(200),
-    highlights: z.array(line(240)).max(3).default([]),
-  })).min(1),
+  projects: z
+    .array(
+      z.strictObject({
+        work: id,
+        summary: line(200),
+        highlights: z.array(line(240)).max(3).default([]),
+      }),
+    )
+    .min(1),
   skills: cvSchema.shape.skills,
   // The French name of every language in the profile, by its English name.
   languages: z.record(z.string(), line(30)),

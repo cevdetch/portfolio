@@ -13,11 +13,21 @@ const publicRepoFactsSchema = z.strictObject({
 });
 
 // A private repository yields one Fact, that its source is private: no link, dates or counts.
-const repoFactsSchema = z.discriminatedUnion('private', [publicRepoFactsSchema, z.strictObject({ private: z.literal(true) })]);
+const repoFactsSchema = z.discriminatedUnion('private', [
+  publicRepoFactsSchema,
+  z.strictObject({ private: z.literal(true) }),
+]);
 
 const packageFactsSchema = z.discriminatedUnion('published', [
   z.strictObject({ registry, name: z.string(), published: z.literal(false) }),
-  z.strictObject({ registry, name: z.string(), published: z.literal(true), version: z.string(), releasedAt: isoDateTime, url: httpsUrl }),
+  z.strictObject({
+    registry,
+    name: z.string(),
+    published: z.literal(true),
+    version: z.string(),
+    releasedAt: isoDateTime,
+    url: httpsUrl,
+  }),
 ]);
 
 // Five mobile PageSpeed Insights runs on the Work's site: performance from the best run, the other categories from
@@ -44,7 +54,10 @@ const workFactsSchema = z.strictObject({
   // The rule catalogue at the latest release: every rule file, and those scoped to the head.
   rules: z.strictObject({ total: z.number().int().positive(), head: z.number().int().nonnegative() }).optional(),
   // null: the site serves no /icon.svg, so the Work gets a monogram.
-  icon: z.strictObject({ file: z.string().regex(/^icons\/[a-z0-9-]+\.svg$/), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).nullable().optional(),
+  icon: z
+    .strictObject({ file: z.string().regex(/^icons\/[a-z0-9-]+\.svg$/), sha256: z.string().regex(/^[0-9a-f]{64}$/) })
+    .nullable()
+    .optional(),
   lighthouse: z.union([lighthouseFactsSchema, heldLighthouseSchema]).optional(),
 });
 

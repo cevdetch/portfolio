@@ -19,7 +19,10 @@ export interface SeoContext {
   socialImages: boolean;
 }
 
-export interface PagePolicy { pathname: string; noindex: boolean }
+export interface PagePolicy {
+  pathname: string;
+  noindex: boolean;
+}
 
 export interface ResolvedSeo {
   title: string;
@@ -42,8 +45,9 @@ export function parseSiteNoindex(raw: string | undefined): boolean {
 
 export function validateSiteOrigin(site: string | undefined, required: boolean): URL | undefined {
   if (site === undefined && !required) return undefined;
-  const message = 'Set site in astro.config.mjs to an absolute HTTP(S) origin, '
-    + 'with no credentials, path, query or fragment. Use base for a subpath.';
+  const message =
+    'Set site in astro.config.mjs to an absolute HTTP(S) origin, ' +
+    'with no credentials, path, query or fragment. Use base for a subpath.';
   if (site === undefined || !/^https?:\/\/[^/?#\\\s]+\/?$/i.test(site)) {
     throw new Error(message);
   }
@@ -63,12 +67,7 @@ function projectRoot(origin: URL, base: string): URL {
   return root;
 }
 
-export function resolveProjectUrl(
-  value: string,
-  origin: URL,
-  base: string,
-  kind: 'canonical' | 'image',
-): string {
+export function resolveProjectUrl(value: string, origin: URL, base: string, kind: 'canonical' | 'image'): string {
   if (!value.trim()) throw new Error(`${kind} URL must not be blank.`);
   let url: URL;
   try {
@@ -102,7 +101,7 @@ export function getSitemapUrl(origin: URL, base: string): string {
 export async function getGeneratedImageUrl(pathname: string, origin: URL, base: string): Promise<string> {
   const bytes = new TextEncoder().encode(pathname);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
-  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
   return new URL(`_social/${hash}.png`, projectRoot(origin, base)).href;
 }
 
@@ -128,8 +127,7 @@ export async function resolveSeo(props: LayoutProps, context: SeoContext): Promi
     requiredText(props.canonical, 'canonical');
   }
   const image = props.image;
-  if (image !== undefined && image !== false
-    && (image === null || typeof image !== 'object' || Array.isArray(image))) {
+  if (image !== undefined && image !== false && (image === null || typeof image !== 'object' || Array.isArray(image))) {
     throw new Error('image must be false or an object with optional src and alt.');
   }
   const src = image && image.src !== undefined ? requiredText(image.src, 'image.src') : undefined;
@@ -138,7 +136,9 @@ export async function resolveSeo(props: LayoutProps, context: SeoContext): Promi
   }
   const alt = image && image.alt?.trim() ? image.alt : undefined;
   const seo: ResolvedSeo = {
-    title, description, lang,
+    title,
+    description,
+    lang,
     robotsNoindex: noindex || context.siteNoindex,
     faviconHref: getFaviconHref(context.base),
   };
@@ -151,8 +151,8 @@ export async function resolveSeo(props: LayoutProps, context: SeoContext): Promi
 
   const pageUrl = getPageUrl(context.url, origin);
   if (props.canonical !== false) {
-    seo.canonicalUrl = props.canonical === undefined
-      ? pageUrl : resolveProjectUrl(props.canonical, origin, context.base, 'canonical');
+    seo.canonicalUrl =
+      props.canonical === undefined ? pageUrl : resolveProjectUrl(props.canonical, origin, context.base, 'canonical');
   }
   let imageUrl: string | undefined;
   if (src !== undefined) {

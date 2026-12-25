@@ -12,8 +12,13 @@ import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.
 
 const data = () => resolvePortfolio(fixturePortfolio(), fixtureSnapshot());
 const env = {
-  CV_NAME: ' ', CV_PHONE: '+41791234567', CV_LOCATION: 'City', CV_FR_LOCATION: 'Ville', CV_EDUCATION_LOCATION: 'Campus',
-  CV_FR_AVAILABILITY: 'Disponible.', CV_FR_PERSONAL: 'Exemple',
+  CV_NAME: ' ',
+  CV_PHONE: '+41791234567',
+  CV_LOCATION: 'City',
+  CV_FR_LOCATION: 'Ville',
+  CV_EDUCATION_LOCATION: 'Campus',
+  CV_FR_AVAILABILITY: 'Disponible.',
+  CV_FR_PERSONAL: 'Exemple',
 };
 
 test('without private fields a model stays as built', () => {
@@ -49,7 +54,7 @@ test('the phone must be E.164', () => {
   assert.throws(() => withPrivateFields(buildFrenchCv(data()), { CV_PHONE: '079 123 45 67' }), /E\.164/);
 });
 
-test('a full CV renders from the built model, with its portrait, under its own name', async t => {
+test('a full CV renders from the built model, with its portrait, under its own name', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'cv-full-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(join(dir, 'me.jpg'), 'jpeg');
@@ -62,6 +67,9 @@ test('a full CV renders from the built model, with its portrait, under its own n
   };
   await renderFullCv(join(dir, 'cv.yaml'), env, join(dir, 'private'), render);
   await renderFullCv(join(dir, 'cv.fr.yaml'), env, join(dir, 'private'), render);
-  assert.deepEqual(rendered, [['+41791234567', 'cv-full'], ['+41791234567', 'cv-fr']]);
+  assert.deepEqual(rendered, [
+    ['+41791234567', 'cv-full'],
+    ['+41791234567', 'cv-fr'],
+  ]);
   assert.equal(await readFile(join(dir, 'private', 'me.jpg'), 'utf8'), 'jpeg');
 });

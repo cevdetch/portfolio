@@ -12,8 +12,12 @@ import { portraitOutputs } from '../src/data/portrait.ts';
  * profile is read as.
  */
 export function preparePortrait(input: string | Buffer, size: number): Promise<Buffer> {
-  return sharp(input).rotate().resize(size, size, { fit: 'cover' }).toColourspace('srgb')
-    .jpeg({ mozjpeg: true, progressive: true, quality: 82 }).toBuffer();
+  return sharp(input)
+    .rotate()
+    .resize(size, size, { fit: 'cover' })
+    .toColourspace('srgb')
+    .jpeg({ mozjpeg: true, progressive: true, quality: 82 })
+    .toBuffer();
 }
 
 if (import.meta.main) {

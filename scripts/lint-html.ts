@@ -13,8 +13,10 @@ if (import.meta.main) {
       const child = spawn(process.execPath, [bin, fileURLToPath(receipt.outDir)], { stdio: 'inherit' });
       child.once('error', reject);
       child.once('close', (code, signal) => {
-        if (signal) { console.error(`Deadhead terminated with ${signal}.`); resolve(1); }
-        else resolve(code ?? 1);
+        if (signal) {
+          console.error(`Deadhead terminated with ${signal}.`);
+          resolve(1);
+        } else resolve(code ?? 1);
       });
     });
   } catch (error) {

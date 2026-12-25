@@ -25,10 +25,13 @@ export function portraitUrl(website: string): string {
 
 /** The portrait's dimensions, read from the file; undefined when it is missing. */
 export async function readPortraitSize(input: string | Buffer): Promise<{ width: number; height: number } | undefined> {
-  const bytes = typeof input === 'string' ? await readFile(input).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') return undefined;
-    throw error;
-  }) : input;
+  const bytes =
+    typeof input === 'string'
+      ? await readFile(input).catch((error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return undefined;
+          throw error;
+        })
+      : input;
   if (!bytes) return undefined;
   const { width, height } = await sharp(bytes).metadata();
   return { width, height };

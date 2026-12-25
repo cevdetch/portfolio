@@ -3,7 +3,11 @@ import { mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-interface BuildResult { code: number; log: string; outDir: URL }
+interface BuildResult {
+  code: number;
+  log: string;
+  outDir: URL;
+}
 interface BuildFixture {
   root: URL;
   build(args?: readonly string[], env?: Readonly<Record<string, string>>): Promise<BuildResult>;
@@ -33,7 +37,9 @@ export async function createBuildFixture(input: {
     await put('fixture.config.mjs', input.configSource);
     // Layout.astro preloads the site's --font-archivo family. Fixtures register it from a committed font file
     // with the local provider, so no fixture build reaches the network for the Google download.
-    await put('astro.config.mjs', `
+    await put(
+      'astro.config.mjs',
+      `
 import { fontProviders, mergeConfig } from 'astro/config';
 import { writeFile } from 'node:fs/promises';
 import config from './fixture.config.mjs';
@@ -51,7 +57,8 @@ export default mergeConfig(config, {
     },
   }],
 });
-`);
+`,
+    );
     for (const [name, content] of Object.entries(input.pages)) await put(`src/pages/${name}`, content);
     for (const [name, content] of Object.entries(input.publicFiles ?? {})) await put(`public/${name}`, content);
   } catch (error) {
@@ -70,12 +77,15 @@ export default mergeConfig(config, {
       let code: number;
       try {
         code = await new Promise<number>((resolve, reject) => {
-          const child = spawn(process.execPath,
-            [astroBin, 'build', '--root', '.', '--config', 'astro.config.mjs', ...args], {
+          const child = spawn(
+            process.execPath,
+            [astroBin, 'build', '--root', '.', '--config', 'astro.config.mjs', ...args],
+            {
               cwd: root,
               env: { ...inherited, ...env, ASTRO_TELEMETRY_DISABLED: '1' },
               stdio: ['ignore', output.fd, output.fd],
-            });
+            },
+          );
           child.once('error', reject);
           child.once('close', (status, signal) => {
             if (status === null) reject(new Error(`Fixture build ended with signal ${signal}.`));
@@ -86,11 +96,11 @@ export default mergeConfig(config, {
         await output.close();
       }
       const log = await readFile(logUrl, 'utf8');
-      const outDir = code === 0
-        ? new URL(await readFile(outputUrl, 'utf8'))
-        : new URL('dist/', root);
+      const outDir = code === 0 ? new URL(await readFile(outputUrl, 'utf8')) : new URL('dist/', root);
       return { code, log, outDir };
     },
-    async cleanup() { await rm(root, { recursive: true, force: true }); },
+    async cleanup() {
+      await rm(root, { recursive: true, force: true });
+    },
   };
 }

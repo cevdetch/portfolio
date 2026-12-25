@@ -9,7 +9,9 @@ try {
   const french = args[0] === 'fr';
   if (french) args.shift();
   const model = resolve(french ? '.astro/cv/cv.fr.yaml' : '.astro/cv/cv.yaml');
-  await access(model).catch(() => { throw new Error('No CV model; run bun run build first.'); });
+  await access(model).catch(() => {
+    throw new Error('No CV model; run bun run build first.');
+  });
   const env = parseEnv(await readFile(resolve(args[0] ?? 'cv.private.env'), 'utf8'));
   // Every output, the Typst source included, stays in the gitignored private/ folder.
   const output = await renderFullCv(model, env, resolve('private'));

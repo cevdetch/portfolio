@@ -34,10 +34,14 @@ test("an interest that links a Work names that Work's site in its details", () =
   assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile interests[0]: unknown Work "blog"']);
   p.profile.interests[0]!.work = 'one';
   p.profile.interests[0]!.details = 'Philosophical essays';
-  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile interests[0]: details must name one.cevdet.ch, the site it links']);
+  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), [
+    'profile interests[0]: details must name one.cevdet.ch, the site it links',
+  ]);
   p.profile.interests[0]!.work = 'deadhead';
   p.works[0]!.data.site = undefined;
-  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile interests[0]: Work "deadhead" has no site to link']);
+  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), [
+    'profile interests[0]: Work "deadhead" has no site to link',
+  ]);
 });
 
 test('the headline names who and where, since search results show it alone', () => {
@@ -67,12 +71,14 @@ test('a bio token that cannot be filled from Education fails the build', () => {
   assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile bio: unknown token {startYear}']);
 });
 
-test("the home page links each proofWorks entry, so its title must appear in the proof as a whole word", () => {
+test('the home page links each proofWorks entry, so its title must appear in the proof as a whole word', () => {
   const p = fixturePortfolio();
   p.profile.proofWorks = ['blog'];
   assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile proofWorks[0]: unknown Work "blog"']);
   p.profile.proofWorks = ['one'];
-  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile proofWorks[0]: proof must name "One" as a whole word']);
+  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), [
+    'profile proofWorks[0]: proof must name "One" as a whole word',
+  ]);
   p.profile.proofWorks = ['deadhead'];
   assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), []);
 });
@@ -82,7 +88,9 @@ test('a home Metric pin must name an existing Work and one of its Metric labels'
   p.profile.homeMetrics.push({ work: 'blog', label: 'Sourced rules' });
   assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile homeMetrics[1]: unknown Work "blog"']);
   p.profile.homeMetrics[1] = { work: 'one', label: 'Sourced rules' };
-  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['profile homeMetrics[1]: Work "one" has no Metric "Sourced rules"']);
+  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), [
+    'profile homeMetrics[1]: Work "one" has no Metric "Sourced rules"',
+  ]);
   p.profile.homeMetrics[1] = { work: 'deadhead', label: 'Sourced rules' };
   assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), []);
 });
@@ -146,7 +154,10 @@ test('Featured needs an order, and orders run 1..n', () => {
 test('every Case study has the five sections in order', () => {
   const p = fixturePortfolio();
   p.works[0]!.body = '## Problem\n\n## Results\n';
-  assert.match(validatePortfolio(p, fixtureSnapshot()).join(), /Case study sections must be Problem, Constraints, Decisions, Results, Next; found Problem, Results/);
+  assert.match(
+    validatePortfolio(p, fixtureSnapshot()).join(),
+    /Case study sections must be Problem, Constraints, Decisions, Results, Next; found Problem, Results/,
+  );
 });
 
 test('a Work with sources needs Facts, and Facts need a Work', () => {
@@ -186,10 +197,14 @@ test('a typed rule count must match the fetched one, in Metrics and highlights',
   assert.deepEqual(validatePortfolio(p, facts), []);
   facts.works['deadhead']!.rules = { total: 1204, head: 92 };
   p.works[0]!.data.metrics[0]!.value = '1,204';
-  assert.deepEqual(validatePortfolio(p, facts), ['work/deadhead highlights[0]: says 203 sourced rules; the Snapshot counts 1204']);
+  assert.deepEqual(validatePortfolio(p, facts), [
+    'work/deadhead highlights[0]: says 203 sourced rules; the Snapshot counts 1204',
+  ]);
   p.works[0]!.data.metrics[0]!.value = '203';
   p.works[0]!.data.highlights = [];
-  assert.deepEqual(validatePortfolio(p, facts), ['work/deadhead metrics[0]: Sourced rules is 203; the Snapshot counts 1204']);
+  assert.deepEqual(validatePortfolio(p, facts), [
+    'work/deadhead metrics[0]: Sourced rules is 203; the Snapshot counts 1204',
+  ]);
 });
 
 test('overrides must point at Contributions in the Snapshot', () => {
@@ -216,16 +231,25 @@ test('every theme Upstream has merged Contributions, and theme ids are unique', 
 
 test('a theme Upstream must carry a label in the base Upstreams, even when merged', () => {
   const p = fixturePortfolio();
-  delete p.contributions.upstreams.find(upstream => upstream.repo === 'sveltejs/svelte')!.label;
-  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()).sort(), [
-    'contributions theme head-metadata: sveltejs/svelte has no label in the base Upstreams',
-    'contributions/sveltejs/svelte: a merged pull has no label in the base Upstreams',
-  ].sort());
+  delete p.contributions.upstreams.find((upstream) => upstream.repo === 'sveltejs/svelte')!.label;
+  assert.deepEqual(
+    validatePortfolio(p, fixtureSnapshot()).sort(),
+    [
+      'contributions theme head-metadata: sveltejs/svelte has no label in the base Upstreams',
+      'contributions/sveltejs/svelte: a merged pull has no label in the base Upstreams',
+    ].sort(),
+  );
 });
 
 test('any merged Upstream needs a base label, even outside every theme', () => {
   const facts = fixtureSnapshot();
-  facts.contributions.push({ upstream: 'test/merged', number: 1, title: 'A fix', url: 'https://github.com/test/merged/pull/1', mergedAt: '2026-01-01T00:00:00Z' });
+  facts.contributions.push({
+    upstream: 'test/merged',
+    number: 1,
+    title: 'A fix',
+    url: 'https://github.com/test/merged/pull/1',
+    mergedAt: '2026-01-01T00:00:00Z',
+  });
   assert.deepEqual(validatePortfolio(fixturePortfolio(), facts), [
     'contributions/test/merged: a merged pull has no label in the base Upstreams',
   ]);
@@ -233,9 +257,20 @@ test('any merged Upstream needs a base label, even outside every theme', () => {
 
 test('a hidden pull does not need a base label', () => {
   const facts = fixtureSnapshot();
-  facts.contributions.push({ upstream: 'test/merged', number: 1, title: 'A fix', url: 'https://github.com/test/merged/pull/1', mergedAt: '2026-01-01T00:00:00Z' });
+  facts.contributions.push({
+    upstream: 'test/merged',
+    number: 1,
+    title: 'A fix',
+    url: 'https://github.com/test/merged/pull/1',
+    mergedAt: '2026-01-01T00:00:00Z',
+  });
   const p = fixturePortfolio();
-  p.contributions.upstreams.push({ repo: 'test/merged', techs: [], works: [], pulls: { '1': { hidden: true, highlight: false } } });
+  p.contributions.upstreams.push({
+    repo: 'test/merged',
+    techs: [],
+    works: [],
+    pulls: { '1': { hidden: true, highlight: false } },
+  });
   assert.deepEqual(validatePortfolio(p, facts), []);
 });
 
@@ -284,7 +319,9 @@ test('CV-shared Story is linted', () => {
 test('a caveat is Story shown beside the Work wherever it is cited, so it is pronoun-free', () => {
   const p = fixturePortfolio();
   p.works[0]!.data.caveat = 'I left it unstyled on purpose.';
-  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), ['work/deadhead caveat: Story is verb-led and pronoun-free']);
+  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), [
+    'work/deadhead caveat: Story is verb-led and pronoun-free',
+  ]);
 });
 
 test('a cvLine is CV-shared Story and its tokens must resolve', () => {
@@ -321,7 +358,12 @@ test('services, Uses notes, Metric labels and interests are linted too', () => {
   p.profile.services[0]!.name = 'Sites (coming soon)';
   p.profile.services[0]!.summary = 'Astro 7.4.2 sites.';
   p.uses[0]!.data.entries[0]!.note = 'TODO: describe';
-  p.works[0]!.data.metrics.push({ label: 'Rules in v0.3.1', value: '203', measuredAt: '2026-11-01', source: { label: 'README' } });
+  p.works[0]!.data.metrics.push({
+    label: 'Rules in v0.3.1',
+    value: '203',
+    measuredAt: '2026-11-01',
+    source: { label: 'README' },
+  });
   p.profile.interests = [{ label: 'Pursuits', details: 'My bouldering and hiking', cv: false }];
   assert.deepEqual(validatePortfolio(p, fixtureSnapshot()), [
     'work/deadhead metrics[1] label: a version is a Fact; remove it from Story',
@@ -331,7 +373,10 @@ test('services, Uses notes, Metric labels and interests are linted too', () => {
     'profile interests[0] details: Story is verb-led and pronoun-free',
   ]);
   p.profile.services[0]!.summary = 'My Astro sites.';
-  assert.deepEqual(validatePortfolio(p, fixtureSnapshot()).filter(error => error.includes('summary')), []);
+  assert.deepEqual(
+    validatePortfolio(p, fixtureSnapshot()).filter((error) => error.includes('summary')),
+    [],
+  );
 });
 
 test("a Metric headline's label is linted too, alongside its full label", () => {
@@ -345,7 +390,9 @@ test("a Metric headline's label is linted too, alongside its full label", () => 
 test('a Work with a site needs Lighthouse Facts in the Snapshot', () => {
   const facts = fixtureSnapshot();
   delete facts.works['one']!.lighthouse;
-  assert.deepEqual(validatePortfolio(fixturePortfolio(), facts), ['work/one: no Lighthouse Facts in the Snapshot; run bun run fetch-facts with PSI_API_KEY set']);
+  assert.deepEqual(validatePortfolio(fixturePortfolio(), facts), [
+    'work/one: no Lighthouse Facts in the Snapshot; run bun run fetch-facts with PSI_API_KEY set',
+  ]);
 });
 
 test('a held site passes with no scores, so one site under 100 never blocks the other Facts', () => {

@@ -5,13 +5,28 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import sharp from 'sharp';
 import {
-  appleFontconfigXml, captureVariants, checkMasterSize, chromeArgs,
-  devtoolsUrl, familyAvailable, identicalPixels, launchBrowser, mainDocumentStatus, masterPath, masterSize, mediaFeatures,
-  p052Available, palatinoAliasCss, send, withTimeout,
+  appleFontconfigXml,
+  captureVariants,
+  checkMasterSize,
+  chromeArgs,
+  devtoolsUrl,
+  familyAvailable,
+  identicalPixels,
+  launchBrowser,
+  mainDocumentStatus,
+  masterPath,
+  masterSize,
+  mediaFeatures,
+  p052Available,
+  palatinoAliasCss,
+  send,
+  withTimeout,
 } from '../../scripts/capture-screenshots.ts';
 
 const solid = (width: number, height: number, r: number) =>
-  sharp({ create: { width, height, channels: 4, background: { r, g: 0, b: 0, alpha: 1 } } }).png().toBuffer();
+  sharp({ create: { width, height, channels: 4, background: { r, g: 0, b: 0, alpha: 1 } } })
+    .png()
+    .toBuffer();
 
 test('chromeArgs launches headless at a fixed size with a throwaway profile and no persisted state', () => {
   const args = chromeArgs('/tmp/capture-screenshots-abc123');
@@ -35,7 +50,10 @@ test('devtoolsUrl returns undefined before the listener line has printed', () =>
 test('withTimeout clears its own timer once the promise settles, win or lose', async () => {
   const originalClear = global.clearTimeout;
   let cleared = 0;
-  global.clearTimeout = ((handle: NodeJS.Timeout) => { cleared += 1; return originalClear(handle); }) as typeof clearTimeout;
+  global.clearTimeout = ((handle: NodeJS.Timeout) => {
+    cleared += 1;
+    return originalClear(handle);
+  }) as typeof clearTimeout;
   try {
     await withTimeout(Promise.resolve('ok'), 50, 'nope');
     assert.equal(cleared, 1);
@@ -51,7 +69,9 @@ test('withTimeout rejects with its own message once the timeout elapses first', 
 });
 
 test('send rejects on its own per-request timeout, and cleans up the pending map', async () => {
-  class FakeSocket extends EventTarget { send() {} }
+  class FakeSocket extends EventTarget {
+    send() {}
+  }
   const ws = new FakeSocket() as unknown as WebSocket;
   const pending = new Map<number, (message: { id?: number }) => void>();
   await assert.rejects(send(ws, pending, { next: 1 }, 'Foo.bar', {}, 10), /timed out/);
@@ -59,7 +79,9 @@ test('send rejects on its own per-request timeout, and cleans up the pending map
 });
 
 test('send rejects every pending request once the socket closes', async () => {
-  class FakeSocket extends EventTarget { send() {} }
+  class FakeSocket extends EventTarget {
+    send() {}
+  }
   const ws = new FakeSocket() as unknown as WebSocket;
   const pending = new Map<number, (message: { id?: number }) => void>();
   const first = send(ws, pending, { next: 1 }, 'Foo.bar', {}, 5_000);
@@ -70,19 +92,33 @@ test('send rejects every pending request once the socket closes', async () => {
   assert.equal(pending.size, 0);
 });
 
-test('mainDocumentStatus reads the navigation\'s last document response, so the final status decides', () => {
-  assert.equal(mainDocumentStatus([
-    { type: 'Document', loaderId: 'L1', status: 302 }, { type: 'Stylesheet', loaderId: 'L1', status: 200 },
-    { type: 'Document', loaderId: 'L1', status: 404 },
-  ], 'L1'), 404);
+test("mainDocumentStatus reads the navigation's last document response, so the final status decides", () => {
+  assert.equal(
+    mainDocumentStatus(
+      [
+        { type: 'Document', loaderId: 'L1', status: 302 },
+        { type: 'Stylesheet', loaderId: 'L1', status: 200 },
+        { type: 'Document', loaderId: 'L1', status: 404 },
+      ],
+      'L1',
+    ),
+    404,
+  );
   assert.equal(mainDocumentStatus([{ type: 'Stylesheet', loaderId: 'L1', status: 200 }], 'L1'), undefined);
   assert.equal(mainDocumentStatus([], 'L1'), undefined);
 });
 
-test('mainDocumentStatus ignores an iframe\'s document, so a 404 page with a 200 iframe still fails', () => {
-  assert.equal(mainDocumentStatus([
-    { type: 'Document', loaderId: 'L1', status: 404 }, { type: 'Document', loaderId: 'L2', status: 200 },
-  ], 'L1'), 404);
+test("mainDocumentStatus ignores an iframe's document, so a 404 page with a 200 iframe still fails", () => {
+  assert.equal(
+    mainDocumentStatus(
+      [
+        { type: 'Document', loaderId: 'L1', status: 404 },
+        { type: 'Document', loaderId: 'L2', status: 200 },
+      ],
+      'L1',
+    ),
+    404,
+  );
 });
 
 test('launchBrowser rejects promptly when the given binary is not a browser, with nothing left running', async () => {
@@ -125,10 +161,12 @@ test('masterSize doubles the CSS viewport, since captures run at device pixel ra
 
 test('mediaFeatures emulates the colour scheme and always asks for reduced motion', () => {
   assert.deepEqual(mediaFeatures('dark'), [
-    { name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-motion', value: 'reduce' },
+    { name: 'prefers-color-scheme', value: 'dark' },
+    { name: 'prefers-reduced-motion', value: 'reduce' },
   ]);
   assert.deepEqual(mediaFeatures('light'), [
-    { name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' },
+    { name: 'prefers-color-scheme', value: 'light' },
+    { name: 'prefers-reduced-motion', value: 'reduce' },
   ]);
 });
 
@@ -152,8 +190,14 @@ test('palatinoAliasCss aliases both named Palatino families to the four P052 fac
   for (const local of ['P052-Roman', 'P052-Bold', 'P052-Italic', 'P052-BoldItalic']) {
     assert.ok(css.includes(`local("${local}")`), `missing ${local}`);
   }
-  assert.ok(/font-family: "Palatino Linotype";\s*src: local\("P052-Bold"\);\s*font-weight: 700;\s*font-style: normal;/.test(css));
-  assert.ok(/font-family: "Palatino";\s*src: local\("P052-Italic"\);\s*font-weight: 400;\s*font-style: italic;/.test(css));
+  assert.ok(
+    /font-family: "Palatino Linotype";\s*src: local\("P052-Bold"\);\s*font-weight: 700;\s*font-style: normal;/.test(
+      css,
+    ),
+  );
+  assert.ok(
+    /font-family: "Palatino";\s*src: local\("P052-Italic"\);\s*font-weight: 400;\s*font-style: italic;/.test(css),
+  );
   // One @font-face per family per face: two families times four faces.
   assert.equal(css.match(/@font-face/g)?.length, 8);
 });

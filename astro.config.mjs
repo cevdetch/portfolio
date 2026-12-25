@@ -17,25 +17,29 @@ export default defineConfig({
   // less from AVIF than from JPEG for the same look.
   image: {
     service: sharpImageService({
-      webp: { lossless: true }, png: { compressionLevel: 9 },
-      avif: { quality: 70 }, jpeg: { quality: 80, mozjpeg: true, progressive: true },
+      webp: { lossless: true },
+      png: { compressionLevel: 9 },
+      avif: { quality: 70 },
+      jpeg: { quality: 80, mozjpeg: true, progressive: true },
     }),
   },
   // Every page's CSS rides in its HTML: one response paints the page, with no render-blocking stylesheet request.
   build: { inlineStylesheets: 'always' },
   // Archivo, one roman variable file with the width axis for the condensed voices, downloaded at build time and
   // served from the site. Italic is synthesised; the metric-matched fallback keeps the swap from shifting layout.
-  fonts: [{
-    provider: fontProviders.google(),
-    name: 'Archivo',
-    cssVariable: '--font-archivo',
-    weights: ['100 900'],
-    styles: ['normal'],
-    subsets: ['latin'],
-    fallbacks: ['sans-serif'],
-    optimizedFallbacks: true,
-    options: { experimental: { variableAxis: { wdth: [['62', '125']] } } },
-  }],
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: 'Archivo',
+      cssVariable: '--font-archivo',
+      weights: ['100 900'],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['sans-serif'],
+      optimizedFallbacks: true,
+      options: { experimental: { variableAxis: { wdth: [['62', '125']] } } },
+    },
+  ],
   integrations: [
     mdx(),
     siteValidation(),

@@ -6,8 +6,10 @@ import { portraitOutputs, portraitUrl, readPortraitSize } from '../../src/data/p
 import { preparePortrait } from '../../scripts/prepare-portrait.ts';
 
 // A noisy image, so the encoder has something to compress and sizes behave like a photo's.
-const photo = (width: number, height: number) => sharp(Buffer.from(Array.from({ length: width * height * 3 }, (_, i) => (i * 7919) % 251)),
-  { raw: { width, height, channels: 3 } });
+const photo = (width: number, height: number) =>
+  sharp(Buffer.from(Array.from({ length: width * height * 3 }, (_, i) => (i * 7919) % 251)), {
+    raw: { width, height, channels: 3 },
+  });
 const jpeg = (width: number, height = width) => photo(width, height).jpeg({ quality: 50 }).toBuffer();
 
 test('a square sRGB JPEG with no metadata passes', async () => {
@@ -15,12 +17,20 @@ test('a square sRGB JPEG with no metadata passes', async () => {
 });
 
 test('a JPEG carrying EXIF fails, GPS or not', async () => {
-  const withExif = await photo(400, 400).withExif({ IFD0: { Copyright: 'someone' }, IFD3: { GPSLatitudeRef: 'N' } }).jpeg().toBuffer();
+  const withExif = await photo(400, 400)
+    .withExif({ IFD0: { Copyright: 'someone' }, IFD3: { GPSLatitudeRef: 'N' } })
+    .jpeg()
+    .toBuffer();
   assert.deepEqual(await checkPortrait(withExif), ['carries EXIF metadata']);
 });
 
 test('a JPEG carrying XMP fails', async () => {
-  const withXmp = await photo(400, 400).withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></x:xmpmeta>').jpeg().toBuffer();
+  const withXmp = await photo(400, 400)
+    .withXmp(
+      '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></x:xmpmeta>',
+    )
+    .jpeg()
+    .toBuffer();
   assert.deepEqual(await checkPortrait(withXmp), ['carries XMP metadata']);
 });
 
@@ -40,8 +50,12 @@ test('a portrait that is not a JPEG fails', async () => {
 });
 
 test('preparePortrait squares, resizes and strips every piece of metadata, so the result passes the gate', async () => {
-  const source = await photo(900, 700).withExif({ IFD0: { Copyright: 'someone' } }).withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"/>')
-    .withIccProfile('p3').jpeg().toBuffer();
+  const source = await photo(900, 700)
+    .withExif({ IFD0: { Copyright: 'someone' } })
+    .withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"/>')
+    .withIccProfile('p3')
+    .jpeg()
+    .toBuffer();
   const prepared = await preparePortrait(source, 600);
   const meta = await sharp(prepared).metadata();
   assert.equal(meta.format, 'jpeg');
@@ -57,9 +71,14 @@ test('preparePortrait squares, resizes and strips every piece of metadata, so th
 });
 
 test('the web, page and CV copies share one file name, and the CV copy is sized for print', () => {
-  assert.deepEqual(portraitOutputs.map(output => [output.path, output.size]), [
-    ['public/cevdet-haran.jpg', 1200], ['src/assets/portrait/cevdet-haran.jpg', 1200], ['cv/cevdet-haran.jpg', 600],
-  ]);
+  assert.deepEqual(
+    portraitOutputs.map((output) => [output.path, output.size]),
+    [
+      ['public/cevdet-haran.jpg', 1200],
+      ['src/assets/portrait/cevdet-haran.jpg', 1200],
+      ['cv/cevdet-haran.jpg', 600],
+    ],
+  );
   assert.equal(portraitUrl('https://cevdet.ch/'), 'https://cevdet.ch/cevdet-haran.jpg');
 });
 
