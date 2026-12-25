@@ -7,5 +7,7 @@ import type { Profile } from '../schemas/profile.ts';
  * render where the content collections are unavailable, so they cannot use loadPortfolio. loadPortfolio still
  * validates the file.
  */
-export const siteProfile = parse(profileYaml) as Pick<Profile,
-  'name' | 'familyName' | 'jobTitle' | 'email' | 'contactSubject' | 'socials' | 'country' | 'availability'>;
+export const siteProfile = parse(profileYaml) as Pick<
+  Profile,
+  'name' | 'familyName' | 'jobTitle' | 'email' | 'contactSubject' | 'socials' | 'country' | 'availability'
+>;

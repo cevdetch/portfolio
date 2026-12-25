@@ -11,25 +11,29 @@ import { workSchema } from '../src/schemas/work.ts';
 const root = new URL('../', import.meta.url);
 
 export async function readWorkSources(dir: URL): Promise<WorkSource[]> {
-  const names = (await readdir(dir)).filter(name => /^[a-z0-9-]+\.mdx$/.test(name)).sort();
-  return Promise.all(names.map(async name => {
-    const text = await readFile(new URL(name, dir), 'utf8');
-    const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
-    if (front === undefined) throw new Error(`${name}: no frontmatter`);
-    const work = workSchema.parse(parse(front));
-    return {
-      id: name.slice(0, -'.mdx'.length),
-      ...(work.repo ? { repo: work.repo } : {}),
-      ...(work.site ? { site: work.site } : {}),
-      packages: work.packages,
-      pkgbuilds: work.pkgbuilds,
-      ...(work.rules ? { rules: true } : {}),
-    };
-  }));
+  const names = (await readdir(dir)).filter((name) => /^[a-z0-9-]+\.mdx$/.test(name)).sort();
+  return Promise.all(
+    names.map(async (name) => {
+      const text = await readFile(new URL(name, dir), 'utf8');
+      const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+      if (front === undefined) throw new Error(`${name}: no frontmatter`);
+      const work = workSchema.parse(parse(front));
+      return {
+        id: name.slice(0, -'.mdx'.length),
+        ...(work.repo ? { repo: work.repo } : {}),
+        ...(work.site ? { site: work.site } : {}),
+        packages: work.packages,
+        pkgbuilds: work.pkgbuilds,
+        ...(work.rules ? { rules: true } : {}),
+      };
+    }),
+  );
 }
 
 async function readSnapshot(file: URL): Promise<Snapshot | undefined> {
-  try { return snapshotSchema.parse(JSON.parse(await readFile(file, 'utf8'))); } catch (error) {
+  try {
+    return snapshotSchema.parse(JSON.parse(await readFile(file, 'utf8')));
+  } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
     throw error;
   }
@@ -39,19 +43,29 @@ if (import.meta.main) {
   try {
     const token = process.env['GITHUB_TOKEN'];
     if (!token) throw new Error('Set GITHUB_TOKEN, e.g. GITHUB_TOKEN=$(gh auth token) bun run fetch-facts');
-    const option = (name: string) => { const at = process.argv.indexOf(name); return at === -1 ? undefined : process.argv[at + 1]; };
+    const option = (name: string) => {
+      const at = process.argv.indexOf(name);
+      return at === -1 ? undefined : process.argv[at + 1];
+    };
     const changesFile = option('--changes-file');
     const heldFile = option('--held-file');
     const facts = new URL('src/facts/', root);
     const snapshotFile = new URL('snapshot.json', facts);
     const previous = await readSnapshot(snapshotFile);
-    const overrides = contributionOverridesSchema.parse(parse(await readFile(new URL('src/content/contributions.yaml', root), 'utf8')));
-    const collected = await collectFacts(await readWorkSources(new URL('src/content/work/', root)), createClient(token), {
-      highlights: highlightedPulls(overrides), previous,
-      // From the environment or the gitignored .env; without it every site keeps its last scores, with a warning.
-      lighthouse: createPageSpeed(process.env['PSI_API_KEY']),
-      warn: message => console.warn(`warning: ${message}`),
-    });
+    const overrides = contributionOverridesSchema.parse(
+      parse(await readFile(new URL('src/content/contributions.yaml', root), 'utf8')),
+    );
+    const collected = await collectFacts(
+      await readWorkSources(new URL('src/content/work/', root)),
+      createClient(token),
+      {
+        highlights: highlightedPulls(overrides),
+        previous,
+        // From the environment or the gitignored .env; without it every site keeps its last scores, with a warning.
+        lighthouse: createPageSpeed(process.env['PSI_API_KEY']),
+        warn: (message) => console.warn(`warning: ${message}`),
+      },
+    );
     const { snapshot, changed } = mergeSnapshot(previous, collected, new Date());
     const lines = changed ? describeChanges(previous, snapshot) : [];
     if (changed) {

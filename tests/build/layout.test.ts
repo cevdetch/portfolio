@@ -16,34 +16,43 @@ const props = ${JSON.stringify({ ...text, image: false, ...props })};
 
 // Read only the controlled quoted attributes emitted by these fixtures.
 function decode(value: string): string {
-  return value.replace(/&(?:#(\d+)|#x([\da-f]+)|(amp|lt|gt|quot|apos));/gi,
+  return value.replace(
+    /&(?:#(\d+)|#x([\da-f]+)|(amp|lt|gt|quot|apos));/gi,
     (_entity, decimal: string | undefined, hex: string | undefined, name: string | undefined) => {
       if (decimal) return String.fromCodePoint(Number(decimal));
       if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));
       return ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as Record<string, string>)[name!]!;
-    });
+    },
+  );
 }
 function tags(html: string, name: string): Record<string, string>[] {
   const tokens = [...html.matchAll(/<([a-z][\w:-]*)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)];
-  return tokens.filter(([, tagName]) => tagName === name).map(([tag]) =>
-    Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)]
-      .map(([, key, value]) => [key!, decode(value!)])));
+  return tokens
+    .filter(([, tagName]) => tagName === name)
+    .map(([tag]) =>
+      Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [key!, decode(value!)])),
+    );
 }
 function meta(html: string, name: string): (string | undefined)[] {
-  return tags(html, 'meta').filter(tag => tag['name'] === name || tag['property'] === name)
-    .map(tag => tag['content']);
+  return tags(html, 'meta')
+    .filter((tag) => tag['name'] === name || tag['property'] === name)
+    .map((tag) => tag['content']);
 }
 function canonical(html: string): (string | undefined)[] {
-  return tags(html, 'link').filter(tag => tag['rel'] === 'canonical').map(tag => tag['href']);
+  return tags(html, 'link')
+    .filter((tag) => tag['rel'] === 'canonical')
+    .map((tag) => tag['href']);
 }
 function noSocial(html: string) {
-  assert.deepEqual(tags(html, 'meta').filter(tag =>
-    tag['property']?.startsWith('og:') || tag['name']?.startsWith('twitter:')), []);
+  assert.deepEqual(
+    tags(html, 'meta').filter((tag) => tag['property']?.startsWith('og:') || tag['name']?.startsWith('twitter:')),
+    [],
+  );
 }
 
 for (const base of ['/', '/project/']) {
   for (const format of ['directory', 'file']) {
-    test(`Layout renders escaped manual and no-image metadata (${base}, ${format})`, async t => {
+    test(`Layout renders escaped manual and no-image metadata (${base}, ${format})`, async (t) => {
       const fixture = await createBuildFixture({
         configSource: `import { siteValidation } from ${JSON.stringify(integration)};
 ${collector}
@@ -51,8 +60,11 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
   outDir: './output/', build: { format: ${JSON.stringify(format)} }, integrations: [siteValidation(), indexing.collect] };`,
         pages: {
           'index.astro': page({}),
-          'nested/manual.astro': page({ canonical: 'original/?edition=2&lang=en', noindex: true,
-            image: { src: 'images/share.png?v=1&crop=wide', alt: ' A landscape & "sky". ' } }),
+          'nested/manual.astro': page({
+            canonical: 'original/?edition=2&lang=en',
+            noindex: true,
+            image: { src: 'images/share.png?v=1&crop=wide', alt: ' A landscape & "sky". ' },
+          }),
           'nested/no-canonical.astro': page({ canonical: false, image: { src: '/shared.png' } }),
           'nested/no-alt.astro': page({ image: { src: 'https://cdn.example.invalid/share.png' } }),
           'nested/blank-alt.astro': page({ image: { src: '/share.png', alt: ' \n' } }),
@@ -64,7 +76,7 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
       const result = await fixture.build();
       assert.equal(result.code, 0, result.log);
       const read = (path: string) => readFile(new URL(path, result.outDir), 'utf8');
-      const routeFile = (route: string) => format === 'directory' ? `${route}/index.html` : `${route}.html`;
+      const routeFile = (route: string) => (format === 'directory' ? `${route}/index.html` : `${route}.html`);
       const home = await read('index.html');
       assert.equal(decode(/<title>([\s\S]*?)<\/title>/.exec(home)?.[1] ?? ''), text.title);
       assert.deepEqual(meta(home, 'description'), [text.description]);
@@ -73,8 +85,10 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
       assert.deepEqual(canonical(home), [`https://example.test${base}${format === 'file' ? 'index.html' : ''}`]);
       assert.deepEqual(meta(home, 'robots'), []);
       assert.deepEqual(tags(home, 'html'), [{ lang: 'en' }]);
-      assert.deepEqual(tags(home, 'link').filter(tag => tag['rel'] === 'icon'),
-        [{ rel: 'icon', href: `${base}favicon.ico` }]);
+      assert.deepEqual(
+        tags(home, 'link').filter((tag) => tag['rel'] === 'icon'),
+        [{ rel: 'icon', href: `${base}favicon.ico` }],
+      );
       const charset = home.indexOf('<meta charset="utf-8"');
       assert.ok(charset >= 0 && charset < 1024);
       assert.ok(home.indexOf('charset=') < home.indexOf('name="viewport"'));
@@ -100,11 +114,20 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
       assert.deepEqual(meta(manual, 'og:image'), [`https://example.test${base}images/share.png?v=1&crop=wide`]);
       assert.deepEqual(meta(manual, 'og:image:alt'), [' A landscape & "sky". ']);
       assert.deepEqual(meta(manual, 'twitter:card'), ['summary_large_image']);
-      const socialKeys = tags(manual, 'meta').flatMap(tag => {
+      const socialKeys = tags(manual, 'meta').flatMap((tag) => {
         const key = tag['property'] ?? tag['name'] ?? '';
         return /^(og:|twitter:)/.test(key) ? [key] : [];
       });
-      assert.deepEqual(socialKeys, ['og:type', 'og:url', 'og:site_name', 'og:title', 'og:description', 'og:image', 'og:image:alt', 'twitter:card']);
+      assert.deepEqual(socialKeys, [
+        'og:type',
+        'og:url',
+        'og:site_name',
+        'og:title',
+        'og:description',
+        'og:image',
+        'og:image:alt',
+        'twitter:card',
+      ]);
 
       const noCanonical = await read(routeFile('nested/no-canonical'));
       assert.deepEqual(canonical(noCanonical), []);
@@ -124,7 +147,7 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
   }
 }
 
-test('preview noindex keeps production canonical and manual social metadata', async t => {
+test('preview noindex keeps production canonical and manual social metadata', async (t) => {
   const fixture = await createBuildFixture({
     configSource: `import { siteValidation } from ${JSON.stringify(integration)};
 ${collector}
@@ -147,9 +170,11 @@ export default { site: 'https://example.test', integrations: [siteValidation(), 
   }
 });
 
-test('metadata values cannot inject tags or attributes into the head', async t => {
-  const injected = { title: '</title><script>alert("x")</script>',
-    description: '" /><meta name="injected" content="yes"> & more' };
+test('metadata values cannot inject tags or attributes into the head', async (t) => {
+  const injected = {
+    title: '</title><script>alert("x")</script>',
+    description: '" /><meta name="injected" content="yes"> & more',
+  };
   const fixture = await createBuildFixture({
     configSource: `${collector}\nexport default { site: 'https://example.test', integrations: [indexing.collect] };`,
     pages: { 'index.astro': page({ ...injected, image: { src: '/share.png', alt: injected.description } }) },

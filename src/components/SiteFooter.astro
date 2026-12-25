@@ -11,11 +11,20 @@ const hire = Astro.url.pathname === '/hire/';
 <footer class="site-foot">
   <div class="wrap">
     <div>
-      <p class="who">{fullName(siteProfile)} <span>{siteProfile.jobTitle} · {siteProfile.country}, {siteProfile.availability.timeZone}</span></p>
+      <p class="who">
+        {fullName(siteProfile)}{' '}
+        <span>
+          {siteProfile.jobTitle} · {siteProfile.country}, {siteProfile.availability.timeZone}
+        </span>
+      </p>
       <Contact profile={siteProfile} socials={siteProfile.socials} />
     </div>
     <p class="actions">
-      {hire ? <Key href={mailtoHref(siteProfile)}>Email {siteProfile.email}</Key> : <Key href="/hire/">Work with me</Key>}
+      {hire ? (
+        <Key href={mailtoHref(siteProfile)}>Email {siteProfile.email}</Key>
+      ) : (
+        <Key href="/hire/">Work with me</Key>
+      )}
       <Key href="/cv.pdf" secondary icon="document">CV (PDF)</Key>
     </p>
   </div>

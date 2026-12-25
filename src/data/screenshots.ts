@@ -13,20 +13,27 @@ export const screenshotDevices = {
 } as const;
 export type ScreenshotDevice = keyof typeof screenshotDevices;
 export const screenshotSchemes = ['light', 'dark'] as const;
-export type ScreenshotScheme = typeof screenshotSchemes[number];
+export type ScreenshotScheme = (typeof screenshotSchemes)[number];
 /** Device pixel ratio of every capture. */
 export const screenshotScale = 2;
 
 /** One device's masters: light is the base, dark only when the site has a dark theme. */
-interface DeviceScreenshots<T> { light: T; dark?: T }
+interface DeviceScreenshots<T> {
+  light: T;
+  dark?: T;
+}
 export type WorkScreenshots<T> = Partial<Record<ScreenshotDevice, DeviceScreenshots<T>>>;
 
 /** Groups a Work's masters, among modules keyed the way a root-absolute `import.meta.glob` names them,
  *  by device. A device with only a dark master is left out, because light is the base a page needs. */
-export function findScreenshots<T>(modules: Readonly<Record<string, { default: T }>>, slug: string): WorkScreenshots<T> {
+export function findScreenshots<T>(
+  modules: Readonly<Record<string, { default: T }>>,
+  slug: string,
+): WorkScreenshots<T> {
   const found: WorkScreenshots<T> = {};
   for (const device of Object.keys(screenshotDevices) as ScreenshotDevice[]) {
-    const master = (scheme: ScreenshotScheme) => modules[`/src/assets/screenshots/${slug}/${device}-${scheme}.webp`]?.default;
+    const master = (scheme: ScreenshotScheme) =>
+      modules[`/src/assets/screenshots/${slug}/${device}-${scheme}.webp`]?.default;
     const light = master('light');
     if (light === undefined) continue;
     const dark = master('dark');

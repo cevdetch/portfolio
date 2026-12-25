@@ -22,8 +22,10 @@ const workPage = (work: WorkEntry) => new URL(`work/${work.id}/`, site).href;
 /** The full Person, on the home page that shows these facts. `portrait` is the size of the public/ copy, if any. */
 export function personNode(profile: Profile, techs: readonly Tech[], portrait?: { width: number; height: number }) {
   return shared.personNode({
-    jobTitle: profile.jobTitle, description: profile.bio, email: profile.email,
-    knowsAbout: techs.filter(tech => techCategories[tech.category].skills).map(tech => tech.label),
+    jobTitle: profile.jobTitle,
+    description: profile.bio,
+    email: profile.email,
+    knowsAbout: techs.filter((tech) => techCategories[tech.category].skills).map((tech) => tech.label),
     image: portrait,
   });
 }
@@ -41,11 +43,16 @@ export function workNode(work: ResolvedWork) {
   const page = workPage(work);
   // A site is described by its own WebSite node, under the @id its home page gives it, so the two merge.
   if (work.data.kind === 'site' && work.data.site) {
-    return { ...shared.websiteNode({ url: work.data.site, name: work.data.title, description: work.data.summary }), mainEntityOfPage: page };
+    return {
+      ...shared.websiteNode({ url: work.data.site, name: work.data.title, description: work.data.summary }),
+      mainEntityOfPage: page,
+    };
   }
-  const languages = work.techs.filter(tech => tech.category === 'language').map(tech => tech.label);
+  const languages = work.techs.filter((tech) => tech.category === 'language').map((tech) => tech.label);
   return shared.softwareSourceCodeNode({
-    url: page, name: work.data.title, description: work.data.summary,
+    url: page,
+    name: work.data.title,
+    description: work.data.summary,
     // Only a repository the Snapshot found public; schema.org has no natural field for "source private", so a
     // private Work simply has no codeRepository.
     codeRepository: work.facts.repoUrl,
@@ -57,13 +64,21 @@ export function workNode(work: ResolvedWork) {
 
 /** The visible trail on a Work page, Home › Work › the Work; the BreadcrumbList follows the same crumbs. */
 export function workCrumbs(work: WorkEntry): { name: string; path: string }[] {
-  return [{ name: 'Home', path: '/' }, { name: 'Work', path: '/work/' }, { name: work.data.title, path: `/work/${work.id}/` }];
+  return [
+    { name: 'Home', path: '/' },
+    { name: 'Work', path: '/work/' },
+    { name: work.data.title, path: `/work/${work.id}/` },
+  ];
 }
 
 export function breadcrumbNode(work: WorkEntry) {
   const crumbs = workCrumbs(work);
   // The last crumb is the page itself, which the shared builder lists without an item.
-  return shared.breadcrumbNode(workPage(work), crumbs.map((crumb, index) => ({
-    name: crumb.name, url: index === crumbs.length - 1 ? undefined : new URL(crumb.path, site).href,
-  })));
+  return shared.breadcrumbNode(
+    workPage(work),
+    crumbs.map((crumb, index) => ({
+      name: crumb.name,
+      url: index === crumbs.length - 1 ? undefined : new URL(crumb.path, site).href,
+    })),
+  );
 }

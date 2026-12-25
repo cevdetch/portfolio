@@ -1,7 +1,13 @@
 import type { PackageFacts } from '../schema.ts';
 
-export interface NpmDoc { 'dist-tags': { latest?: string }; time: Record<string, string> }
-export interface AurInfo { resultcount: number; results: { Name: string; Version: string; LastModified: number }[] }
+export interface NpmDoc {
+  'dist-tags': { latest?: string };
+  time: Record<string, string>;
+}
+export interface AurInfo {
+  resultcount: number;
+  results: { Name: string; Version: string; LastModified: number }[];
+}
 
 export function toNpmFacts(name: string, doc: NpmDoc | null): PackageFacts {
   const version = doc?.['dist-tags'].latest;
@@ -12,10 +18,13 @@ export function toNpmFacts(name: string, doc: NpmDoc | null): PackageFacts {
 }
 
 export function toAurFacts(name: string, info: AurInfo): PackageFacts {
-  const found = info.results.find(result => result.Name === name);
+  const found = info.results.find((result) => result.Name === name);
   if (!found) return { registry: 'aur', name, published: false };
   return {
-    registry: 'aur', name, published: true, version: found.Version,
+    registry: 'aur',
+    name,
+    published: true,
+    version: found.Version,
     releasedAt: new Date(found.LastModified * 1000).toISOString(),
     url: `https://aur.archlinux.org/packages/${name}`,
   };

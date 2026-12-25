@@ -6,9 +6,12 @@ import type { Work } from '../schemas/work.ts';
 // Without weekly hours, the capacity qualifies "employment" only: contract and freelance work are not part- or
 // full-time. Weekly hours bound every kind of work, so they lead the line instead.
 export function availabilityLine(a: Availability, country: string): string {
-  const capacity = a.hoursPerWeek === undefined ? '' : `${a.capacity.charAt(0).toUpperCase()}${a.capacity.slice(1)}, up to ${a.hoursPerWeek} hours a week. `;
-  const openTo = a.openTo.map(item => item === 'employment' && !capacity ? `${a.capacity} employment` : item);
-  const workplace = a.workplace.map(item => item === 'local' ? 'on site' : item);
+  const capacity =
+    a.hoursPerWeek === undefined
+      ? ''
+      : `${a.capacity.charAt(0).toUpperCase()}${a.capacity.slice(1)}, up to ${a.hoursPerWeek} hours a week. `;
+  const openTo = a.openTo.map((item) => (item === 'employment' && !capacity ? `${a.capacity} employment` : item));
+  const workplace = a.workplace.map((item) => (item === 'local' ? 'on site' : item));
   return `${capacity}Open to ${joinList(openTo, 'and')} work, ${joinList(workplace, 'or')} in ${country}.`;
 }
 
@@ -17,9 +20,14 @@ export function availabilityLine(a: Availability, country: string): string {
  * "Turkish and Kurdish (native), English and French (C1), German (B1)".
  */
 export function languageLevels(languages: Profile['languages']): string | undefined {
-  const byLevel = new Map<string, string[]>(languages.some(language => language.level === 'native') ? [['native', []]] : []);
-  for (const language of languages) byLevel.set(language.level, [...byLevel.get(language.level) ?? [], language.name]);
-  return byLevel.size ? [...byLevel].map(([level, names]) => `${joinList(names, 'and')} (${level})`).join(', ') : undefined;
+  const byLevel = new Map<string, string[]>(
+    languages.some((language) => language.level === 'native') ? [['native', []]] : [],
+  );
+  for (const language of languages)
+    byLevel.set(language.level, [...(byLevel.get(language.level) ?? []), language.name]);
+  return byLevel.size
+    ? [...byLevel].map(([level, names]) => `${joinList(names, 'and')} (${level})`).join(', ')
+    : undefined;
 }
 
 /**
@@ -43,22 +51,25 @@ export function placementLine(profile: Pick<Profile, 'availability' | 'languages
  * undefined when there are none.
  */
 export function otherWorkLine(a: Availability, country: string): string | undefined {
-  const others = a.openTo.filter(kind => kind !== 'employment');
+  const others = a.openTo.filter((kind) => kind !== 'employment');
   if (others.length === 0) return undefined;
-  const workplace = a.workplace.map(item => item === 'local' ? 'on site' : item);
+  const workplace = a.workplace.map((item) => (item === 'local' ? 'on site' : item));
   const hours = a.hoursPerWeek === undefined ? '' : ' within those hours';
   return `Also open to ${joinList(others, 'and')} work${hours}, ${joinList(workplace, 'or')} in ${country}.`;
 }
 
 // Tokens the bio may hold, each filled from Education.
 const bioTokens = new Map<string, { fill: (education: readonly Education[]) => string | undefined; needs: string }>([
-  ['graduationYear', {
-    fill: education => {
-      const expected = education.filter(entry => entry.expected);
-      return expected.length === 1 ? expected[0]!.end.slice(0, 4) : undefined;
+  [
+    'graduationYear',
+    {
+      fill: (education) => {
+        const expected = education.filter((entry) => entry.expected);
+        return expected.length === 1 ? expected[0]!.end.slice(0, 4) : undefined;
+      },
+      needs: 'exactly one expected Education entry',
     },
-    needs: 'exactly one expected Education entry',
-  }],
+  ],
 ]);
 
 /** Replaces each `{token}` in the bio with its value from Education; `problems` lists what could not be filled. */
@@ -66,9 +77,15 @@ export function fillBio(text: string, education: readonly Education[]): { text: 
   const problems: string[] = [];
   const filled = text.replace(/\{(\w+)\}/g, (token, name: string) => {
     const entry = bioTokens.get(name);
-    if (!entry) { problems.push(`unknown token ${token}`); return token; }
+    if (!entry) {
+      problems.push(`unknown token ${token}`);
+      return token;
+    }
     const value = entry.fill(education);
-    if (value === undefined) { problems.push(`${token} needs ${entry.needs}`); return token; }
+    if (value === undefined) {
+      problems.push(`${token} needs ${entry.needs}`);
+      return token;
+    }
     return value;
   });
   return { text: filled, problems };
@@ -86,7 +103,10 @@ export function pageTitle(profile: Pick<Profile, 'name' | 'familyName' | 'jobTit
 }
 
 /** A Work page's title: "deadhead: HTML head linter - Cevdet Haran", or the bare title while it has no search phrase. */
-export function workPageTitle(profile: Pick<Profile, 'name' | 'familyName' | 'jobTitle'>, work: Pick<Work, 'title' | 'searchPhrase'>): string {
+export function workPageTitle(
+  profile: Pick<Profile, 'name' | 'familyName' | 'jobTitle'>,
+  work: Pick<Work, 'title' | 'searchPhrase'>,
+): string {
   return pageTitle(profile, work.searchPhrase ? `${work.title}: ${work.searchPhrase}` : work.title);
 }
 

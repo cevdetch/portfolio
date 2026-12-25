@@ -9,17 +9,27 @@ import { contributionOverridesSchema } from '../../src/schemas/contributions.ts'
 import { cvSchema } from '../../src/schemas/cv.ts';
 
 const work = {
-  title: 'deadhead', kind: 'package', status: 'maintained', featured: true, order: 1,
-  repo: 'cevdetch/deadhead', site: 'https://deadhead.cevdet.ch/',
-  packages: [{ registry: 'npm', name: 'deadhead' }], stack: ['typescript'],
+  title: 'deadhead',
+  kind: 'package',
+  status: 'maintained',
+  featured: true,
+  order: 1,
+  repo: 'cevdetch/deadhead',
+  site: 'https://deadhead.cevdet.ch/',
+  packages: [{ registry: 'npm', name: 'deadhead' }],
+  stack: ['typescript'],
   tagline: 'An HTML head linter: CLI, ESLint plugin and browser playground',
-  summary: 'Lints the HTML head against sourced rules.', role: 'Creator and maintainer',
+  summary: 'Lints the HTML head against sourced rules.',
+  role: 'Creator and maintainer',
   highlights: ['Generates the linter and its documentation from the same Markdown.'],
 };
 
 test('a Work may carry one short caveat, which a Translation may override', () => {
   assert.equal(workSchema.parse(work).caveat, undefined);
-  assert.equal(workSchema.parse({ ...work, caveat: 'Unstyled on purpose, as a base to build on.' }).caveat, 'Unstyled on purpose, as a base to build on.');
+  assert.equal(
+    workSchema.parse({ ...work, caveat: 'Unstyled on purpose, as a base to build on.' }).caveat,
+    'Unstyled on purpose, as a base to build on.',
+  );
   assert.throws(() => workSchema.parse({ ...work, caveat: 'x'.repeat(101) }));
   assert.equal(workTranslationSchema.parse({ caveat: 'Sans style, exprès.' }).caveat, 'Sans style, exprès.');
 });
@@ -58,11 +68,24 @@ test('a headline value derives from the full value, as its leading number or a r
 
 test('a Metric headline must be derivable from its full value', () => {
   const metric = {
-    label: 'Raster bytes saved', value: '20.4% over 568 rasters', measuredAt: '2026-11-08',
+    label: 'Raster bytes saved',
+    value: '20.4% over 568 rasters',
+    measuredAt: '2026-11-08',
     source: { label: 'favseed README' },
   };
-  assert.equal(metricSchema.parse({ ...metric, headline: { value: '20%', label: 'fewer favicon bytes than a fixed-quality encode' } }).headline?.value, '20%');
-  assert.throws(() => metricSchema.parse({ ...metric, headline: { value: '21%', label: 'fewer favicon bytes than a fixed-quality encode' } }));
+  assert.equal(
+    metricSchema.parse({
+      ...metric,
+      headline: { value: '20%', label: 'fewer favicon bytes than a fixed-quality encode' },
+    }).headline?.value,
+    '20%',
+  );
+  assert.throws(() =>
+    metricSchema.parse({
+      ...metric,
+      headline: { value: '21%', label: 'fewer favicon bytes than a fixed-quality encode' },
+    }),
+  );
   assert.deepEqual(metricSchema.parse(metric).headline, undefined);
 });
 
@@ -83,7 +106,9 @@ test('work repo must be a cevdetch repository and site must be https', () => {
 });
 
 test('a Translation holds only Story fields', () => {
-  assert.deepEqual(workTranslationSchema.parse({ tagline: 'Un linter du head HTML' }), { tagline: 'Un linter du head HTML' });
+  assert.deepEqual(workTranslationSchema.parse({ tagline: 'Un linter du head HTML' }), {
+    tagline: 'Un linter du head HTML',
+  });
   assert.throws(() => workTranslationSchema.parse({ tagline: 'x', repo: 'cevdetch/deadhead' }));
   assert.throws(() => workTranslationSchema.parse({ stack: ['typescript'] }));
 });
@@ -91,16 +116,29 @@ test('a Translation holds only Story fields', () => {
 test('tech categories form a closed list; app is never a skill', () => {
   assert.equal(techCategories.app.skills, false);
   assert.throws(() => techSchema.parse({ id: 'x', label: 'X', category: 'misc', url: 'https://x.test/' }));
-  assert.throws(() => techSchema.parse({ id: 'Type Script', label: 'TS', category: 'language', url: 'https://x.test/' }));
+  assert.throws(() =>
+    techSchema.parse({ id: 'Type Script', label: 'TS', category: 'language', url: 'https://x.test/' }),
+  );
 });
 
 test('profile pins the public identity and carries no location field', () => {
   const profile = {
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer',
-    headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' }, specialisation: 'Web performance · Developer tooling · Open source', country: 'Switzerland',
-    bio: 'Builds and publishes developer tools.', proof: 'Creator of deadhead. HTML-head fixes merged into Astro.', proofWorks: ['deadhead'],
+    name: 'Cevdet',
+    familyName: 'Haran',
+    handle: 'cevdetch',
+    jobTitle: 'Software Developer',
+    headline: 'Builds fast sites.',
+    introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
+    specialisation: 'Web performance · Developer tooling · Open source',
+    country: 'Switzerland',
+    bio: 'Builds and publishes developer tools.',
+    proof: 'Creator of deadhead. HTML-head fixes merged into Astro.',
+    proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
-    email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry from cevdet.ch', writing: 'one',
+    email: 'hello@cevdet.ch',
+    website: 'https://cevdet.ch/',
+    contactSubject: 'Enquiry from cevdet.ch',
+    writing: 'one',
     socials: [{ network: 'github', url: 'https://github.com/cevdetch' }],
     availability: { capacity: 'part-time', timeZone: 'Europe/Zurich', openTo: ['employment'], workplace: ['remote'] },
     process: [
@@ -116,20 +154,46 @@ test('profile pins the public identity and carries no location field', () => {
   assert.throws(() => profileSchema.parse({ ...profile, name: 'Cevdet Someone' }));
   assert.throws(() => profileSchema.parse({ ...profile, familyName: 'Someone' }));
   assert.throws(() => profileSchema.parse({ ...profile, location: 'Exampleville' }));
-  assert.throws(() => profileSchema.parse({ ...profile, availability: { ...profile.availability, timeZone: 'Mars/Olympus' } }));
-  assert.throws(() => profileSchema.parse({ ...profile, availability: { ...profile.availability, hours: 'after 17:00' } }));
+  assert.throws(() =>
+    profileSchema.parse({ ...profile, availability: { ...profile.availability, timeZone: 'Mars/Olympus' } }),
+  );
+  assert.throws(() =>
+    profileSchema.parse({ ...profile, availability: { ...profile.availability, hours: 'after 17:00' } }),
+  );
   assert.throws(() => profileSchema.parse({ ...profile, country: undefined }));
 });
 
 test('availability may state a weekly capacity as a whole number of hours, and nothing finer', () => {
   const profile = profileSchema.parse({
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
-    specialisation: 'Web performance', country: 'Switzerland', bio: 'Builds tools.', proof: 'Creator of deadhead.', proofWorks: ['deadhead'],
+    name: 'Cevdet',
+    familyName: 'Haran',
+    handle: 'cevdetch',
+    jobTitle: 'Software Developer',
+    headline: 'Builds fast sites.',
+    introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
+    specialisation: 'Web performance',
+    country: 'Switzerland',
+    bio: 'Builds tools.',
+    proof: 'Creator of deadhead.',
+    proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
-    email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry', writing: 'one',
+    email: 'hello@cevdet.ch',
+    website: 'https://cevdet.ch/',
+    contactSubject: 'Enquiry',
+    writing: 'one',
     socials: [{ network: 'github', url: 'https://github.com/cevdetch' }],
-    availability: { capacity: 'part-time', timeZone: 'Europe/Zurich', openTo: ['employment'], workplace: ['remote'], hoursPerWeek: 20 },
-    process: [{ title: 'Reply', detail: 'Reply.' }, { title: 'Scope', detail: 'Scope.' }, { title: 'Build', detail: 'Build.' }],
+    availability: {
+      capacity: 'part-time',
+      timeZone: 'Europe/Zurich',
+      openTo: ['employment'],
+      workplace: ['remote'],
+      hoursPerWeek: 20,
+    },
+    process: [
+      { title: 'Reply', detail: 'Reply.' },
+      { title: 'Scope', detail: 'Scope.' },
+      { title: 'Build', detail: 'Build.' },
+    ],
     services: [{ id: 'static-sites', name: 'Fast static sites', summary: 'Astro sites.' }],
     languages: [{ name: 'English', level: 'C1' }],
   });
@@ -143,30 +207,70 @@ test('availability may state a weekly capacity as a whole number of hours, and n
 
 test('availability lists the kinds of work once each, employment first, then contract, then freelance', () => {
   const profile = profileSchema.parse({
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
-    specialisation: 'Web performance', country: 'Switzerland', bio: 'Builds tools.', proof: 'Creator of deadhead.', proofWorks: ['deadhead'],
+    name: 'Cevdet',
+    familyName: 'Haran',
+    handle: 'cevdetch',
+    jobTitle: 'Software Developer',
+    headline: 'Builds fast sites.',
+    introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
+    specialisation: 'Web performance',
+    country: 'Switzerland',
+    bio: 'Builds tools.',
+    proof: 'Creator of deadhead.',
+    proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
-    email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry', writing: 'one',
+    email: 'hello@cevdet.ch',
+    website: 'https://cevdet.ch/',
+    contactSubject: 'Enquiry',
+    writing: 'one',
     socials: [{ network: 'github', url: 'https://github.com/cevdetch' }],
-    availability: { capacity: 'part-time', timeZone: 'Europe/Zurich', openTo: ['employment', 'contract', 'freelance'], workplace: ['remote'] },
-    process: [{ title: 'Reply', detail: 'Reply.' }, { title: 'Scope', detail: 'Scope.' }, { title: 'Build', detail: 'Build.' }],
+    availability: {
+      capacity: 'part-time',
+      timeZone: 'Europe/Zurich',
+      openTo: ['employment', 'contract', 'freelance'],
+      workplace: ['remote'],
+    },
+    process: [
+      { title: 'Reply', detail: 'Reply.' },
+      { title: 'Scope', detail: 'Scope.' },
+      { title: 'Build', detail: 'Build.' },
+    ],
     services: [{ id: 'static-sites', name: 'Fast static sites', summary: 'Astro sites.' }],
     languages: [{ name: 'English', level: 'C1' }],
   });
   assert.equal(profile.availability.internships, false);
-  for (const openTo of [['freelance', 'employment'], ['contract', 'employment'], ['employment', 'employment']]) {
-    assert.throws(() => profileSchema.parse({ ...profile, availability: { ...profile.availability, openTo } }), /employment first/);
+  for (const openTo of [
+    ['freelance', 'employment'],
+    ['contract', 'employment'],
+    ['employment', 'employment'],
+  ]) {
+    assert.throws(
+      () => profileSchema.parse({ ...profile, availability: { ...profile.availability, openTo } }),
+      /employment first/,
+    );
   }
-  assert.doesNotThrow(() => profileSchema.parse({ ...profile, availability: { ...profile.availability, openTo: ['contract', 'freelance'] } }));
+  assert.doesNotThrow(() =>
+    profileSchema.parse({ ...profile, availability: { ...profile.availability, openTo: ['contract', 'freelance'] } }),
+  );
 });
 
 test('the home proof line stretches to a full sentence of real, sourced claims', () => {
   const profile = {
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer',
-    headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' }, specialisation: 'Web performance', country: 'Switzerland',
-    bio: 'Builds and publishes developer tools.', proofWorks: ['deadhead'],
+    name: 'Cevdet',
+    familyName: 'Haran',
+    handle: 'cevdetch',
+    jobTitle: 'Software Developer',
+    headline: 'Builds fast sites.',
+    introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
+    specialisation: 'Web performance',
+    country: 'Switzerland',
+    bio: 'Builds and publishes developer tools.',
+    proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
-    email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry from cevdet.ch', writing: 'one',
+    email: 'hello@cevdet.ch',
+    website: 'https://cevdet.ch/',
+    contactSubject: 'Enquiry from cevdet.ch',
+    writing: 'one',
     socials: [{ network: 'github', url: 'https://github.com/cevdetch' }],
     availability: { capacity: 'part-time', timeZone: 'Europe/Zurich', openTo: ['employment'], workplace: ['remote'] },
     process: [
@@ -183,13 +287,29 @@ test('the home proof line stretches to a full sentence of real, sourced claims',
 
 test('the about story is optional and runs two to four short paragraphs', () => {
   const profile = {
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
-    specialisation: 'Web performance', country: 'Switzerland', bio: 'Builds tools.', proof: 'Creator of deadhead.', proofWorks: ['deadhead'],
+    name: 'Cevdet',
+    familyName: 'Haran',
+    handle: 'cevdetch',
+    jobTitle: 'Software Developer',
+    headline: 'Builds fast sites.',
+    introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
+    specialisation: 'Web performance',
+    country: 'Switzerland',
+    bio: 'Builds tools.',
+    proof: 'Creator of deadhead.',
+    proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
-    email: 'hello@cevdet.ch', website: 'https://cevdet.ch/', contactSubject: 'Enquiry', writing: 'one',
+    email: 'hello@cevdet.ch',
+    website: 'https://cevdet.ch/',
+    contactSubject: 'Enquiry',
+    writing: 'one',
     socials: [{ network: 'github', url: 'https://github.com/cevdetch' }],
     availability: { capacity: 'part-time', timeZone: 'Europe/Zurich', openTo: ['employment'], workplace: ['remote'] },
-    process: [{ title: 'Reply', detail: 'Reply.' }, { title: 'Scope', detail: 'Scope.' }, { title: 'Build', detail: 'Build.' }],
+    process: [
+      { title: 'Reply', detail: 'Reply.' },
+      { title: 'Scope', detail: 'Scope.' },
+      { title: 'Build', detail: 'Build.' },
+    ],
     services: [{ id: 'static-sites', name: 'Fast static sites', summary: 'Astro sites.' }],
     languages: [{ name: 'English', level: 'C1' }],
   };
@@ -202,26 +322,44 @@ test('the about story is optional and runs two to four short paragraphs', () => 
 
 test('every interest says whether the CV prints it', () => {
   const profile = profileSchema.parse({
-    name: 'Cevdet', familyName: 'Haran', handle: 'cevdetch', jobTitle: 'Software Developer', headline: 'Builds fast sites.', introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
-    specialisation: 'Web performance', country: 'Switzerland', bio: 'Builds tools.', proof: 'Creator of deadhead.', proofWorks: ['deadhead'],
+    name: 'Cevdet',
+    familyName: 'Haran',
+    handle: 'cevdetch',
+    jobTitle: 'Software Developer',
+    headline: 'Builds fast sites.',
+    introductions: { work: 'Works.', skills: 'Skills.', uses: 'Tools.' },
+    specialisation: 'Web performance',
+    country: 'Switzerland',
+    bio: 'Builds tools.',
+    proof: 'Creator of deadhead.',
+    proofWorks: ['deadhead'],
     homeMetrics: [{ work: 'deadhead', label: 'Sourced rules' }],
     email: 'hello@cevdet.ch',
-    website: 'https://cevdet.ch/', contactSubject: 'Enquiry', writing: 'one', socials: [{ network: 'github', url: 'https://github.com/cevdetch' }],
+    website: 'https://cevdet.ch/',
+    contactSubject: 'Enquiry',
+    writing: 'one',
+    socials: [{ network: 'github', url: 'https://github.com/cevdetch' }],
     availability: { capacity: 'part-time', timeZone: 'Europe/Zurich', openTo: ['employment'], workplace: ['remote'] },
     process: [
       { title: 'Reply', detail: 'Reply by email with a first take.' },
       { title: 'Scope', detail: 'Scope the work and agree an estimate in writing.' },
       { title: 'Build', detail: 'Build with checks the client can verify.' },
     ],
-    services: [{ id: 'static-sites', name: 'Fast static sites', summary: 'Astro sites.' }], languages: [{ name: 'English', level: 'C1' }],
+    services: [{ id: 'static-sites', name: 'Fast static sites', summary: 'Astro sites.' }],
+    languages: [{ name: 'English', level: 'C1' }],
     interests: [{ label: 'Writing', details: 'Essays, published at one.cevdet.ch', cv: true, work: 'one' }],
   });
-  assert.deepEqual(profile.interests, [{ label: 'Writing', details: 'Essays, published at one.cevdet.ch', cv: true, work: 'one' }]);
+  assert.deepEqual(profile.interests, [
+    { label: 'Writing', details: 'Essays, published at one.cevdet.ch', cv: true, work: 'one' },
+  ]);
   assert.throws(() => profileSchema.parse({ ...profile, interests: [{ label: 'Writing', details: 'Essays' }] }));
 });
 
 test('cv entries print unless marked optional, and need at least one Work or Tech', () => {
-  const cv = cvSchema.parse({ projects: [{ works: ['deadhead'] }], skills: [{ label: 'Languages', items: [{ techs: ['typescript'] }] }] });
+  const cv = cvSchema.parse({
+    projects: [{ works: ['deadhead'] }],
+    skills: [{ label: 'Languages', items: [{ techs: ['typescript'] }] }],
+  });
   assert.equal(cv.projects[0]!.optional, false);
   assert.throws(() => cvSchema.parse({ ...cv, projects: [{ works: [] }] }));
   assert.throws(() => cvSchema.parse({ ...cv, skills: [{ label: 'Languages', items: [{ techs: [] }] }] }));
@@ -229,13 +367,24 @@ test('cv entries print unless marked optional, and need at least one Work or Tec
 });
 
 test('education has no location field', () => {
-  const entry = { id: 'sismondi', institution: 'Collège Sismondi', credential: 'Maturité gymnasiale', start: '2024-08', end: '2028-06', expected: true };
+  const entry = {
+    id: 'sismondi',
+    institution: 'Collège Sismondi',
+    credential: 'Maturité gymnasiale',
+    start: '2024-08',
+    end: '2028-06',
+    expected: true,
+  };
   assert.equal(educationSchema.parse(entry).institution, 'Collège Sismondi');
   assert.throws(() => educationSchema.parse({ ...entry, location: 'Exampleville' }));
 });
 
 test('contribution overrides key pulls by number', () => {
-  const parsed = contributionOverridesSchema.parse({ upstreams: [{ repo: 'withastro/astro', order: 1, pulls: { '101': { highlight: true } } }] });
+  const parsed = contributionOverridesSchema.parse({
+    upstreams: [{ repo: 'withastro/astro', order: 1, pulls: { '101': { highlight: true } } }],
+  });
   assert.equal(parsed.upstreams[0]?.pulls['101']?.hidden, false);
-  assert.throws(() => contributionOverridesSchema.parse({ upstreams: [{ repo: 'withastro/astro', pulls: { abc: {} } }] }));
+  assert.throws(() =>
+    contributionOverridesSchema.parse({ upstreams: [{ repo: 'withastro/astro', pulls: { abc: {} } }] }),
+  );
 });

@@ -15,7 +15,9 @@ export function visibleText(html: string): string {
 }
 
 export function jsonLdBlocks(html: string): string[] {
-  return elements(parse(html)).filter(node => node.tagName === 'script' && attr(node, 'type') === 'application/ld+json').map(text);
+  return elements(parse(html))
+    .filter((node) => node.tagName === 'script' && attr(node, 'type') === 'application/ld+json')
+    .map(text);
 }
 
 export function metaContents(html: string, name: string): string[] {
@@ -23,5 +25,7 @@ export function metaContents(html: string, name: string): string[] {
 }
 
 export function hrefs(html: string): string[] {
-  return elements(parse(html)).filter(node => node.tagName === 'a').flatMap(node => attr(node, 'href') ?? []);
+  return elements(parse(html))
+    .filter((node) => node.tagName === 'a')
+    .flatMap((node) => attr(node, 'href') ?? []);
 }

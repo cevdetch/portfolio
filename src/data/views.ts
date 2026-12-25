@@ -1,4 +1,11 @@
-import { publicRepo, shownLighthouse, type LighthouseFacts, type PackageFacts, type Snapshot, type WorkFacts } from '../facts/schema.ts';
+import {
+  publicRepo,
+  shownLighthouse,
+  type LighthouseFacts,
+  type PackageFacts,
+  type Snapshot,
+  type WorkFacts,
+} from '../facts/schema.ts';
 import { analysisUrl, lighthouseRuns } from '../facts/sources/pagespeed.ts';
 import type { Profile } from '../schemas/profile.ts';
 import { techCategories, type Tech, type TechCategory } from '../schemas/tech.ts';
@@ -30,35 +37,50 @@ export function newestFirst<T extends { start: string }>(entries: readonly T[]):
 }
 
 export function orderWorks<T extends WorkEntry>(works: readonly T[]): T[] {
-  const rank = (work: WorkEntry) => work.data.featured && work.data.order !== undefined ? work.data.order : Number.MAX_SAFE_INTEGER;
+  const rank = (work: WorkEntry) =>
+    work.data.featured && work.data.order !== undefined ? work.data.order : Number.MAX_SAFE_INTEGER;
   return [...works].sort((a, b) => rank(a) - rank(b) || a.data.title.localeCompare(b.data.title));
 }
 
 export function featuredWorks<T extends WorkEntry>(works: readonly T[]): T[] {
-  return orderWorks(works.filter(work => work.data.featured));
+  return orderWorks(works.filter((work) => work.data.featured));
 }
 
-export interface SkillGroup { category: TechCategory; label: string; techs: { tech: Tech; works: WorkEntry[] }[] }
+export interface SkillGroup {
+  category: TechCategory;
+  label: string;
+  techs: { tech: Tech; works: WorkEntry[] }[];
+}
 
 export function skillGroups(techs: readonly Tech[], works: readonly WorkEntry[]): SkillGroup[] {
   return (Object.keys(techCategories) as TechCategory[])
-    .filter(category => techCategories[category].skills)
-    .map(category => ({
+    .filter((category) => techCategories[category].skills)
+    .map((category) => ({
       category,
       label: techCategories[category].label,
-      techs: techs.filter(tech => tech.category === category)
-        .map(tech => ({ tech, works: orderWorks(works.filter(work => work.data.stack.includes(tech.id))) })),
+      techs: techs
+        .filter((tech) => tech.category === category)
+        .map((tech) => ({ tech, works: orderWorks(works.filter((work) => work.data.stack.includes(tech.id))) })),
     }))
-    .filter(group => group.techs.length > 0);
+    .filter((group) => group.techs.length > 0);
 }
 
 /**
  * The Techs the JSON-LD Person knowsAbout: the skills, except that an `evidenced` category keeps only the Techs a
  * Work's Stack or an Upstream names. Registry order.
  */
-export function knowsAboutTechs(techs: readonly Tech[], works: readonly WorkEntry[], upstreams: readonly { techs: readonly string[] }[]): Tech[] {
-  const used = new Set([...works.flatMap(work => work.data.stack), ...upstreams.flatMap(upstream => upstream.techs)]);
-  return techs.filter(tech => techCategories[tech.category].skills && (!techCategories[tech.category].evidenced || used.has(tech.id)));
+export function knowsAboutTechs(
+  techs: readonly Tech[],
+  works: readonly WorkEntry[],
+  upstreams: readonly { techs: readonly string[] }[],
+): Tech[] {
+  const used = new Set([
+    ...works.flatMap((work) => work.data.stack),
+    ...upstreams.flatMap((upstream) => upstream.techs),
+  ]);
+  return techs.filter(
+    (tech) => techCategories[tech.category].skills && (!techCategories[tech.category].evidenced || used.has(tech.id)),
+  );
 }
 
 export interface WorkFactsView {
@@ -78,7 +100,11 @@ export interface WorkFactsView {
   lighthouse?: LighthouseFacts & { analysisUrl: string };
 }
 
-export function workFactsView(id: string, snapshot: Snapshot, work?: Partial<Pick<Work, 'repo' | 'source' | 'site'>>): WorkFactsView {
+export function workFactsView(
+  id: string,
+  snapshot: Snapshot,
+  work?: Partial<Pick<Work, 'repo' | 'source' | 'site'>>,
+): WorkFactsView {
   const facts = snapshot.works[id];
   const repo = publicRepo(facts);
   const lighthouse = shownLighthouse(facts);
@@ -97,9 +123,18 @@ export function workFactsView(id: string, snapshot: Snapshot, work?: Partial<Pic
   };
 }
 
-export interface CvLineWork { kind?: Work['kind']; facts: WorkFacts | undefined }
+export interface CvLineWork {
+  kind?: Work['kind'];
+  facts: WorkFacts | undefined;
+}
 
-const pluralKinds: Partial<Record<Work['kind'], string>> = { app: 'apps', site: 'sites', package: 'packages', template: 'templates', tool: 'tools' };
+const pluralKinds: Partial<Record<Work['kind'], string>> = {
+  app: 'apps',
+  site: 'sites',
+  package: 'packages',
+  template: 'templates',
+  tool: 'tools',
+};
 
 /**
  * ", its demo home page scoring 100 in all four mobile Lighthouse categories", said of every Work in the line's CV
@@ -107,12 +142,13 @@ const pluralKinds: Partial<Record<Work['kind'], string>> = { app: 'apps', site: 
  * 100s: a held site or a Work never measured leaves the clause out. The scores are the home page's alone, and a template's site is its demo, so the clause says so.
  */
 function perfectLighthouse(group: readonly CvLineWork[]): string {
-  if (group.length === 0 || !group.every(work => shownLighthouse(work.facts))) return '';
-  const kinds = new Set(group.map(work => work.kind));
+  if (group.length === 0 || !group.every((work) => shownLighthouse(work.facts))) return '';
+  const kinds = new Set(group.map((work) => work.kind));
   const [kind] = kinds;
-  const noun = kinds.size === 1 && kind ? pluralKinds[kind] ?? 'projects' : 'projects';
+  const noun = kinds.size === 1 && kind ? (pluralKinds[kind] ?? 'projects') : 'projects';
   const page = kinds.size === 1 && kind === 'template' ? 'demo home page' : 'home page';
-  const subject = group.length === 1 ? `its ${page}` : `${group.length === 2 ? 'both' : `all ${group.length}`} ${noun}' ${page}s`;
+  const subject =
+    group.length === 1 ? `its ${page}` : `${group.length === 2 ? 'both' : `all ${group.length}`} ${noun}' ${page}s`;
   return `, ${subject} scoring 100 in all four mobile Lighthouse categories`;
 }
 
@@ -120,9 +156,12 @@ const count = new Intl.NumberFormat('en');
 
 // Tokens a cvLine may hold, each filled from the Work's Facts or, for a clause about the whole entry, from the Facts
 // of every Work in its CV entry. undefined means the Fact is missing.
-const cvLineTokens = new Map<string, (facts: WorkFacts | undefined, group: readonly CvLineWork[]) => string | undefined>([
-  ['pkgbuilds', facts => facts?.pkgbuilds === undefined ? undefined : count.format(facts.pkgbuilds.length)],
-  ['rules', facts => facts?.rules === undefined ? undefined : count.format(facts.rules.total)],
+const cvLineTokens = new Map<
+  string,
+  (facts: WorkFacts | undefined, group: readonly CvLineWork[]) => string | undefined
+>([
+  ['pkgbuilds', (facts) => (facts?.pkgbuilds === undefined ? undefined : count.format(facts.pkgbuilds.length))],
+  ['rules', (facts) => (facts?.rules === undefined ? undefined : count.format(facts.rules.total))],
   ['lighthouse', (_, group) => perfectLighthouse(group)],
 ]);
 
@@ -130,14 +169,24 @@ const cvLineTokens = new Map<string, (facts: WorkFacts | undefined, group: reado
  * Replaces each `{token}` in a cvLine with its Fact; `problems` lists what could not be filled. `group` is every Work
  * in the line's CV entry, the line's own included; a Work printed alone is its own group.
  */
-export function fillCvLine(text: string, facts: WorkFacts | undefined, group?: readonly CvLineWork[]): { text: string; problems: string[] } {
+export function fillCvLine(
+  text: string,
+  facts: WorkFacts | undefined,
+  group?: readonly CvLineWork[],
+): { text: string; problems: string[] } {
   const problems: string[] = [];
   const members = group ?? [{ facts }];
   const filled = text.replace(/\{(\w+)\}/g, (token, name: string) => {
     const fill = cvLineTokens.get(name);
-    if (!fill) { problems.push(`unknown token ${token}`); return token; }
+    if (!fill) {
+      problems.push(`unknown token ${token}`);
+      return token;
+    }
     const value = fill(facts, members);
-    if (value === undefined) { problems.push(`${token} has no Fact in the Snapshot`); return token; }
+    if (value === undefined) {
+      problems.push(`${token} has no Fact in the Snapshot`);
+      return token;
+    }
     return value;
   });
   return { text: filled, problems };
@@ -150,28 +199,39 @@ export function usesSections<T extends { id: string; data: UsesSection }>(uses: 
 /** Per Service, the evidence Works no earlier Service cited: /hire/ shows a Work's caveat at its first citation only. */
 export function firstCitations(services: readonly { evidence: readonly string[] }[]): string[][] {
   const cited = new Set<string>();
-  return services.map(service => service.evidence.filter(id => !cited.has(id) && cited.add(id)));
+  return services.map((service) => service.evidence.filter((id) => !cited.has(id) && cited.add(id)));
 }
 
-export interface HomeMetric { work: WorkEntry; metric: Metric }
+export interface HomeMetric {
+  work: WorkEntry;
+  metric: Metric;
+}
 
 /** The home page's numbers strip, resolved from profile.homeMetrics; validatePortfolio guarantees every pin resolves. */
 export function homeMetrics(pins: Profile['homeMetrics'], works: readonly WorkEntry[]): HomeMetric[] {
-  return pins.map(pin => {
-    const work = works.find(entry => entry.id === pin.work)!;
-    const metric = work.data.metrics.find(entry => entry.label === pin.label)!;
+  return pins.map((pin) => {
+    const work = works.find((entry) => entry.id === pin.work)!;
+    const metric = work.data.metrics.find((entry) => entry.label === pin.label)!;
     return { work, metric };
   });
 }
 
-export interface MetricDisplay { value: string; label: string }
+export interface MetricDisplay {
+  value: string;
+  label: string;
+}
 
 /** The numbers strip prefers a Metric's short headline; falls back to its full value and label when it has none. */
 export function metricDisplay(metric: Metric): MetricDisplay {
-  return metric.headline ? { value: metric.headline.value, label: metric.headline.label } : { value: metric.value, label: metric.label };
+  return metric.headline
+    ? { value: metric.headline.value, label: metric.headline.label }
+    : { value: metric.value, label: metric.label };
 }
 
-export interface HomeNumber extends MetricDisplay { source: Metric['source']; measuredAt?: string }
+export interface HomeNumber extends MetricDisplay {
+  source: Metric['source'];
+  measuredAt?: string;
+}
 
 /** How the Lighthouse Facts are measured, for the line beside the scores: each site's home URL, as fetch-facts runs it. */
 export function lighthouseMethod(): string {
@@ -185,20 +245,24 @@ export function lighthouseMethod(): string {
  * when no site has scores to show.
  */
 export function lighthouseNumber(works: readonly WorkEntry[], snapshot: Snapshot): HomeNumber | undefined {
-  const sites = orderWorks(works).flatMap(({ id, data }) => data.site ? [{ site: data.site, lighthouse: shownLighthouse(snapshot.works[id]) }] : []);
-  const shown = sites.flatMap(({ site, lighthouse }) => lighthouse ? [{ ...lighthouse, site }] : []);
+  const sites = orderWorks(works).flatMap(({ id, data }) =>
+    data.site ? [{ site: data.site, lighthouse: shownLighthouse(snapshot.works[id]) }] : [],
+  );
+  const shown = sites.flatMap(({ site, lighthouse }) => (lighthouse ? [{ ...lighthouse, site }] : []));
   const [first] = shown;
   if (!first) return undefined;
-  const label = shown.length < sites.length
-    ? `mobile Lighthouse Performance score of ${shown.length} of the ${sites.length} live sites' home pages`
-    // One site has no lowest, so the label names the only one rather than counting it.
-    : shown.length === 1 ? "mobile Lighthouse Performance score of the only live site's home page"
-    : `lowest mobile Lighthouse Performance score of the ${shown.length} live sites' home pages`;
+  const label =
+    shown.length < sites.length
+      ? `mobile Lighthouse Performance score of ${shown.length} of the ${sites.length} live sites' home pages`
+      : // One site has no lowest, so the label names the only one rather than counting it.
+        shown.length === 1
+        ? "mobile Lighthouse Performance score of the only live site's home page"
+        : `lowest mobile Lighthouse Performance score of the ${shown.length} live sites' home pages`;
   return {
     value: String(first.performance),
     label,
     source: { label: 'PageSpeed Insights', url: analysisUrl(first.site) },
-    measuredAt: shown.map(item => item.measuredAt).sort((a, b) => Date.parse(a) - Date.parse(b))[0]!,
+    measuredAt: shown.map((item) => item.measuredAt).sort((a, b) => Date.parse(a) - Date.parse(b))[0]!,
   };
 }
 
@@ -220,7 +284,15 @@ function compareVersions(a: string, b: string): number {
   return left.pre.localeCompare(right.pre);
 }
 
-type Release = { kind: 'release'; at: string; work: WorkEntry; registry: PackageFacts['registry']; package: string; version: string; url: string };
+type Release = {
+  kind: 'release';
+  at: string;
+  work: WorkEntry;
+  registry: PackageFacts['registry'];
+  package: string;
+  version: string;
+  url: string;
+};
 
 /**
  * Published package releases and the shipped Contributions, newest first, for the home page's "Recently shipped".
@@ -228,17 +300,29 @@ type Release = { kind: 'release'; at: string; work: WorkEntry; registry: Package
  * tie, the package named after the Work, else the newer release.
  */
 export function recentlyShipped(
-  works: readonly (WorkEntry & { facts: Pick<WorkFactsView, 'packages'> })[], shipped: readonly ShippedPulls[], limit: number,
+  works: readonly (WorkEntry & { facts: Pick<WorkFactsView, 'packages'> })[],
+  shipped: readonly ShippedPulls[],
+  limit: number,
 ): (Release | ShippedPulls)[] {
-  const releases = works.flatMap(work => {
+  const releases = works.flatMap((work) => {
     const byDay = new Map<string, Release>();
     for (const pkg of work.facts.packages) {
       if (!pkg.published) continue;
-      const item = { kind: 'release' as const, at: pkg.releasedAt, work, registry: pkg.registry, package: pkg.name, version: pkg.version, url: pkg.url };
+      const item = {
+        kind: 'release' as const,
+        at: pkg.releasedAt,
+        work,
+        registry: pkg.registry,
+        package: pkg.name,
+        version: pkg.version,
+        url: pkg.url,
+      };
       const day = item.at.slice(0, 10);
       const kept = byDay.get(day);
       const named = (release: { package: string }) => Number(release.package === work.id);
-      const order = kept ? compareVersions(item.version, kept.version) || named(item) - named(kept) || item.at.localeCompare(kept.at) : 1;
+      const order = kept
+        ? compareVersions(item.version, kept.version) || named(item) - named(kept) || item.at.localeCompare(kept.at)
+        : 1;
       if (order > 0) byDay.set(day, item);
     }
     return [...byDay.values()];

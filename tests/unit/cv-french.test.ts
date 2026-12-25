@@ -6,7 +6,8 @@ import { validatePortfolio } from '../../src/data/validate.ts';
 import { fixturePortfolio, fixtureSnapshot } from '../helpers/portfolio-fixture.ts';
 
 const data = () => ({ ...fixturePortfolio(), facts: fixtureSnapshot() });
-const buildFrenchCv = (p: ReturnType<typeof data>, photo?: string) => buildResolvedCv(resolvePortfolio(p, p.facts), photo);
+const buildFrenchCv = (p: ReturnType<typeof data>, photo?: string) =>
+  buildResolvedCv(resolvePortfolio(p, p.facts), photo);
 const rules = { head: 92, total: 203 };
 
 test('the French CV takes its dates, links and levels from the shared data and its text from the overlay', () => {
@@ -14,22 +15,45 @@ test('the French CV takes its dates, links and levels from the shared data and i
   assert.equal(cv.photo, 'cevdet-haran.jpg');
   assert.equal(cv.location, 'Suisse');
   assert.equal(locale.language, 'french');
-  assert.deepEqual(Object.keys(cv.sections),
-    ['profil', 'formation', 'Expérience professionnelle', 'projets', 'compétences', 'langues', "Centres d'intérêt"]);
-  assert.deepEqual(cv.sections['projets'], [{
-    name: '[deadhead](https://github.com/cevdetch/deadhead) · [deadhead.cevdet.ch](https://deadhead.cevdet.ch/)',
-    start_date: '2026-09', end_date: 'present', summary: 'Linter HTML.', highlights: ['Génère le linter et sa documentation.'],
-  }]);
-  assert.deepEqual(cv.sections['formation'], [{
-    institution: 'Collège Sismondi', degree: 'Maturité gymnasiale', area: 'physique', start_date: '2024-08', end_date: '2028-06', highlights: [],
-  }]);
-  assert.deepEqual(cv.sections['langues'], ['**Turc, kurde** langues maternelles · **Anglais, français** C1 · **Allemand** B1']);
+  assert.deepEqual(Object.keys(cv.sections), [
+    'profil',
+    'formation',
+    'Expérience professionnelle',
+    'projets',
+    'compétences',
+    'langues',
+    "Centres d'intérêt",
+  ]);
+  assert.deepEqual(cv.sections['projets'], [
+    {
+      name: '[deadhead](https://github.com/cevdetch/deadhead) · [deadhead.cevdet.ch](https://deadhead.cevdet.ch/)',
+      start_date: '2026-09',
+      end_date: 'present',
+      summary: 'Linter HTML.',
+      highlights: ['Génère le linter et sa documentation.'],
+    },
+  ]);
+  assert.deepEqual(cv.sections['formation'], [
+    {
+      institution: 'Collège Sismondi',
+      degree: 'Maturité gymnasiale',
+      area: 'physique',
+      start_date: '2024-08',
+      end_date: '2028-06',
+      highlights: [],
+    },
+  ]);
+  assert.deepEqual(cv.sections['langues'], [
+    '**Turc, kurde** langues maternelles · **Anglais, français** C1 · **Allemand** B1',
+  ]);
 });
 
 test('a {rules} token prints the fetched count', () => {
   const p = data();
   p.frenchCv.projects[0]!.highlights = ['{rules} règles sourcées.'];
-  assert.deepEqual(validatePortfolio(p, p.facts), ['cv.fr projects[0] highlights[0]: {rules} has no Fact in the Snapshot']);
+  assert.deepEqual(validatePortfolio(p, p.facts), [
+    'cv.fr projects[0] highlights[0]: {rules} has no Fact in the Snapshot',
+  ]);
   p.facts.works['deadhead']!.rules = rules;
   assert.deepEqual(validatePortfolio(p, p.facts), []);
   assert.match(JSON.stringify(buildFrenchCv(p).cv.sections['projets']), /203 règles sourcées/);

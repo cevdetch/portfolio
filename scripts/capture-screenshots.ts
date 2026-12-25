@@ -10,7 +10,11 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import {
-  screenshotDevices, screenshotScale, screenshotSchemes, type ScreenshotDevice, type ScreenshotScheme,
+  screenshotDevices,
+  screenshotScale,
+  screenshotSchemes,
+  type ScreenshotDevice,
+  type ScreenshotScheme,
 } from '../src/data/screenshots.ts';
 import { readWorkSources } from './fetch-facts.ts';
 
@@ -18,14 +22,18 @@ const root = new URL('../', import.meta.url);
 const viewport = screenshotDevices.desktop;
 
 export interface CaptureVariant {
-  device: ScreenshotDevice; scheme: ScreenshotScheme; width: number; height: number; mobile: boolean;
+  device: ScreenshotDevice;
+  scheme: ScreenshotScheme;
+  width: number;
+  height: number;
+  mobile: boolean;
 }
 
 /** Every device × scheme pair, light before dark, so a device's dark capture can be compared with its light one. */
 export function captureVariants(): CaptureVariant[] {
-  return (Object.keys(screenshotDevices) as ScreenshotDevice[]).flatMap(device => {
+  return (Object.keys(screenshotDevices) as ScreenshotDevice[]).flatMap((device) => {
     const { width, height, mobile } = screenshotDevices[device];
-    return screenshotSchemes.map(scheme => ({ device, scheme, width, height, mobile }));
+    return screenshotSchemes.map((scheme) => ({ device, scheme, width, height, mobile }));
   });
 }
 
@@ -36,7 +44,10 @@ export function masterSize(variant: CaptureVariant): { width: number; height: nu
 
 /** The media features a variant emulates: its colour scheme, and reduced motion so nothing is caught mid-animation. */
 export function mediaFeatures(scheme: ScreenshotScheme): { name: string; value: string }[] {
-  return [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-reduced-motion', value: 'reduce' }];
+  return [
+    { name: 'prefers-color-scheme', value: scheme },
+    { name: 'prefers-reduced-motion', value: 'reduce' },
+  ];
 }
 
 /** A variant's master, relative to `src/assets/screenshots/`. */
@@ -86,11 +97,15 @@ export function devtoolsUrl(stderr: string): string | undefined {
 }
 
 interface CdpMessage {
-  id?: number; method?: string;
+  id?: number;
+  method?: string;
   params?: { type?: string; loaderId?: string; response?: { status: number } };
   result?: {
-    data?: string; errorText?: string; loaderId?: string;
-    result?: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string } };
+    data?: string;
+    errorText?: string;
+    loaderId?: string;
+    result?: { value?: unknown };
+    exceptionDetails?: { text: string; exception?: { description?: string } };
   };
   error?: { message: string };
 }
@@ -101,22 +116,47 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, message: string)
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(message)), ms);
     promise.then(
-      value => { clearTimeout(timer); resolve(value); },
-      error => { clearTimeout(timer); reject(error); },
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
     );
   });
 }
 
 /** One CDP call, bounded by its own timeout and rejected if the socket closes before a reply arrives,
  *  so a dead connection cannot hang the caller, or leak its entry in `pending`, forever. */
-export function send(ws: WebSocket, pending: Map<number, (message: CdpMessage) => void>, counter: { next: number },
-  method: string, params: Record<string, unknown> = {}, timeoutMs = 10_000): Promise<CdpMessage> {
+export function send(
+  ws: WebSocket,
+  pending: Map<number, (message: CdpMessage) => void>,
+  counter: { next: number },
+  method: string,
+  params: Record<string, unknown> = {},
+  timeoutMs = 10_000,
+): Promise<CdpMessage> {
   const id = counter.next++;
   return new Promise<CdpMessage>((resolve, reject) => {
-    const cleanup = () => { pending.delete(id); ws.removeEventListener('close', onClose); clearTimeout(timer); };
-    const onClose = () => { cleanup(); reject(new Error(`DevTools socket closed before a reply to ${method}`)); };
-    const timer = setTimeout(() => { cleanup(); reject(new Error(`timed out waiting for a reply to ${method}`)); }, timeoutMs);
-    pending.set(id, message => { cleanup(); resolve(message); });
+    const cleanup = () => {
+      pending.delete(id);
+      ws.removeEventListener('close', onClose);
+      clearTimeout(timer);
+    };
+    const onClose = () => {
+      cleanup();
+      reject(new Error(`DevTools socket closed before a reply to ${method}`));
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error(`timed out waiting for a reply to ${method}`));
+    }, timeoutMs);
+    pending.set(id, (message) => {
+      cleanup();
+      resolve(message);
+    });
     ws.addEventListener('close', onClose, { once: true });
     ws.send(JSON.stringify({ id, method, params }));
   });
@@ -125,9 +165,12 @@ export function send(ws: WebSocket, pending: Map<number, (message: CdpMessage) =
 /** The navigation's own document response, matched by the loader `Page.navigate` returned so an iframe's
  *  document can't stand in for it; the last one wins, so the final status is the one that decides whether
  *  the site loaded. */
-export function mainDocumentStatus(responses: readonly { type: string; loaderId: string; status: number }[],
-  loaderId: string | undefined): number | undefined {
-  return [...responses].reverse().find(response => response.type === 'Document' && response.loaderId === loaderId)?.status;
+export function mainDocumentStatus(
+  responses: readonly { type: string; loaderId: string; status: number }[],
+  loaderId: string | undefined,
+): number | undefined {
+  return [...responses].reverse().find((response) => response.type === 'Document' && response.loaderId === loaderId)
+    ?.status;
 }
 
 /** Kills the whole process group the browser's spawn started, not just the top-level PID. Chromium
@@ -154,19 +197,25 @@ export async function launchBrowser(chromePath: string, userDataDir: string) {
   const fontconfigPath = join(userDataDir, 'fontconfig.xml');
   await writeFile(fontconfigPath, appleFontconfigXml());
   const proc = spawn(chromePath, chromeArgs(userDataDir), {
-    stdio: ['ignore', 'ignore', 'pipe'], detached: true, env: { ...process.env, FONTCONFIG_FILE: fontconfigPath },
+    stdio: ['ignore', 'ignore', 'pipe'],
+    detached: true,
+    env: { ...process.env, FONTCONFIG_FILE: fontconfigPath },
   });
   try {
-    const browserWsUrl = await withTimeout(new Promise<string>((resolve, reject) => {
-      let buffer = '';
-      proc.stderr.on('data', (chunk: Buffer) => {
-        buffer += chunk.toString();
-        const url = devtoolsUrl(buffer);
-        if (url) resolve(url);
-      });
-      proc.once('exit', code => reject(new Error(`browser exited before it was ready (code ${code})`)));
-      proc.once('error', reject);
-    }), 15_000, 'timed out waiting for the browser to start');
+    const browserWsUrl = await withTimeout(
+      new Promise<string>((resolve, reject) => {
+        let buffer = '';
+        proc.stderr.on('data', (chunk: Buffer) => {
+          buffer += chunk.toString();
+          const url = devtoolsUrl(buffer);
+          if (url) resolve(url);
+        });
+        proc.once('exit', (code) => reject(new Error(`browser exited before it was ready (code ${code})`)));
+        proc.once('error', reject);
+      }),
+      15_000,
+      'timed out waiting for the browser to start',
+    );
     return { proc, browserWsUrl };
   } catch (error) {
     killBrowser(proc);
@@ -193,9 +242,14 @@ const palatinoFamilies = ['Palatino Linotype', 'Palatino'] as const;
 // the named families to the local P052 faces makes Chromium pick the same clone fontconfig already
 // resolves for "serif".
 export function palatinoAliasCss(): string {
-  return palatinoFamilies.flatMap(family => palatinoFaces.map(face =>
-    `@font-face { font-family: "${family}"; src: local("${face.local}"); font-weight: ${face.weight}; font-style: ${face.style}; }`,
-  )).join('\n');
+  return palatinoFamilies
+    .flatMap((family) =>
+      palatinoFaces.map(
+        (face) =>
+          `@font-face { font-family: "${family}"; src: local("${face.local}"); font-weight: ${face.weight}; font-style: ${face.style}; }`,
+      ),
+    )
+    .join('\n');
 }
 
 const palatinoAliasScript = `(() => {
@@ -221,10 +275,15 @@ export function p052Available(fcMatchOutput: string): boolean {
  *  script would silently capture Chromium's own fallback serif instead of the Palatino look every real
  *  visitor gets. */
 export async function checkPalatinoFontInstalled(): Promise<void> {
-  const message = 'P052 (the URW Palatino clone) is not available to fontconfig. '
-    + 'Install the URW base-35 fonts, e.g. gsfonts / fonts-urw-base35.';
-  const stdout = await promisify(execFile)('fc-match', ['-f', '%{family}', 'P052-Roman'])
-    .then(result => result.stdout, () => { throw new Error(message); });
+  const message =
+    'P052 (the URW Palatino clone) is not available to fontconfig. ' +
+    'Install the URW base-35 fonts, e.g. gsfonts / fonts-urw-base35.';
+  const stdout = await promisify(execFile)('fc-match', ['-f', '%{family}', 'P052-Roman']).then(
+    (result) => result.stdout,
+    () => {
+      throw new Error(message);
+    },
+  );
   if (!p052Available(stdout)) throw new Error(message);
 }
 
@@ -239,10 +298,15 @@ const appleFontFamilies = ['SF Pro Text', 'SF Mono'] as const;
  *  visitor actually sees for a `system-ui`/`ui-monospace` stack. */
 export async function checkAppleFontsInstalled(): Promise<void> {
   for (const family of appleFontFamilies) {
-    const message = `${family} is not available to fontconfig. Download it from `
-      + `https://developer.apple.com/fonts/ and install it under ~/.local/share/fonts/.`;
-    const stdout = await promisify(execFile)('fc-match', ['-f', '%{family}', family])
-      .then(result => result.stdout, () => { throw new Error(message); });
+    const message =
+      `${family} is not available to fontconfig. Download it from ` +
+      `https://developer.apple.com/fonts/ and install it under ~/.local/share/fonts/.`;
+    const stdout = await promisify(execFile)('fc-match', ['-f', '%{family}', family]).then(
+      (result) => result.stdout,
+      () => {
+        throw new Error(message);
+      },
+    );
     if (!familyAvailable(stdout, family)) throw new Error(message);
   }
 }
@@ -297,12 +361,26 @@ const stillScript = `(() => {
 // that frame has been painted, so the capture shows the settled page without a guessed fixed delay.
 const paintedScript = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))';
 
-async function evaluate(ws: WebSocket, pending: Map<number, (message: CdpMessage) => void>, counter: { next: number },
-  expression: string, timeoutMs: number): Promise<unknown> {
-  const reply = await send(ws, pending, counter, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, timeoutMs);
+async function evaluate(
+  ws: WebSocket,
+  pending: Map<number, (message: CdpMessage) => void>,
+  counter: { next: number },
+  expression: string,
+  timeoutMs: number,
+): Promise<unknown> {
+  const reply = await send(
+    ws,
+    pending,
+    counter,
+    'Runtime.evaluate',
+    { expression, awaitPromise: true, returnByValue: true },
+    timeoutMs,
+  );
   const exception = reply.result?.exceptionDetails;
   if (reply.error || exception) {
-    throw new Error(`page script failed: ${reply.error?.message ?? exception?.exception?.description ?? exception?.text}`);
+    throw new Error(
+      `page script failed: ${reply.error?.message ?? exception?.exception?.description ?? exception?.text}`,
+    );
   }
   return reply.result?.result?.value;
 }
@@ -312,31 +390,47 @@ async function evaluate(ws: WebSocket, pending: Map<number, (message: CdpMessage
 export async function captureVariant(endpoint: string, url: string, variant: CaptureVariant): Promise<Buffer> {
   const response = await fetch(`${endpoint}/json/new?about:blank`, { method: 'PUT' });
   if (!response.ok) throw new Error(`could not open a tab: HTTP ${response.status}`);
-  const target = await response.json() as { id: string; webSocketDebuggerUrl: string };
+  const target = (await response.json()) as { id: string; webSocketDebuggerUrl: string };
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const pending = new Map<number, (message: CdpMessage) => void>();
   const counter = { next: 1 };
   let events: string[] = [];
   const responses: { type: string; loaderId: string; status: number }[] = [];
-  ws.addEventListener('message', event => {
+  ws.addEventListener('message', (event) => {
     const message = JSON.parse(event.data as string) as CdpMessage;
-    if (message.id !== undefined && pending.has(message.id)) { pending.get(message.id)!(message); pending.delete(message.id); }
-    else if (message.method === 'Network.responseReceived' && message.params?.response) {
-      responses.push({ type: message.params.type ?? '', loaderId: message.params.loaderId ?? '', status: message.params.response.status });
+    if (message.id !== undefined && pending.has(message.id)) {
+      pending.get(message.id)!(message);
+      pending.delete(message.id);
+    } else if (message.method === 'Network.responseReceived' && message.params?.response) {
+      responses.push({
+        type: message.params.type ?? '',
+        loaderId: message.params.loaderId ?? '',
+        status: message.params.response.status,
+      });
     } else if (message.method) events.push(message.method);
   });
   try {
-    await withTimeout(new Promise<void>((resolve, reject) => {
-      ws.addEventListener('open', () => resolve());
-      ws.addEventListener('error', () => reject(new Error('DevTools socket error')));
-    }), 10_000, 'timed out opening the DevTools socket');
+    await withTimeout(
+      new Promise<void>((resolve, reject) => {
+        ws.addEventListener('open', () => resolve());
+        ws.addEventListener('error', () => reject(new Error('DevTools socket error')));
+      }),
+      10_000,
+      'timed out opening the DevTools socket',
+    );
     await send(ws, pending, counter, 'Network.enable');
     await send(ws, pending, counter, 'Page.enable');
     await send(ws, pending, counter, 'Page.bringToFront');
     await send(ws, pending, counter, 'Emulation.setDeviceMetricsOverride', {
-      width: variant.width, height: variant.height, deviceScaleFactor: screenshotScale, mobile: variant.mobile,
+      width: variant.width,
+      height: variant.height,
+      deviceScaleFactor: screenshotScale,
+      mobile: variant.mobile,
     });
-    await send(ws, pending, counter, 'Emulation.setTouchEmulationEnabled', { enabled: variant.mobile, maxTouchPoints: variant.mobile ? 5 : 1 });
+    await send(ws, pending, counter, 'Emulation.setTouchEmulationEnabled', {
+      enabled: variant.mobile,
+      maxTouchPoints: variant.mobile ? 5 : 1,
+    });
     await send(ws, pending, counter, 'Emulation.setEmulatedMedia', { features: mediaFeatures(variant.scheme) });
     await send(ws, pending, counter, 'Emulation.setScrollbarsHidden', { hidden: true });
     events = [];
@@ -347,9 +441,18 @@ export async function captureVariant(endpoint: string, url: string, variant: Cap
     // Page events are enabled before navigating, so the load event cannot be missed; the bounded wait
     // still keeps a page that never fires it from hanging the capture. Both timers are cleared on
     // whichever path wins, so a fast load doesn't leave the 15s fallback running behind it.
-    await new Promise<void>(resolve => {
-      const timer = setInterval(() => { if (events.includes('Page.loadEventFired')) { clearInterval(timer); clearTimeout(fallback); resolve(); } }, 100);
-      const fallback = setTimeout(() => { clearInterval(timer); resolve(); }, 15_000);
+    await new Promise<void>((resolve) => {
+      const timer = setInterval(() => {
+        if (events.includes('Page.loadEventFired')) {
+          clearInterval(timer);
+          clearTimeout(fallback);
+          resolve();
+        }
+      }, 100);
+      const fallback = setTimeout(() => {
+        clearInterval(timer);
+        resolve();
+      }, 15_000);
     });
     const status = mainDocumentStatus(responses, navigation.result?.loaderId);
     if (status !== undefined && status >= 400) throw new Error(`main document returned HTTP ${status} for ${url}`);
@@ -357,13 +460,26 @@ export async function captureVariant(endpoint: string, url: string, variant: Cap
     // things `document.fonts.ready` in `settleScript` waits on, not something applied after the capture
     // already considered itself settled.
     await evaluate(ws, pending, counter, palatinoAliasScript, 5_000);
-    const settled = await evaluate(ws, pending, counter, settleScript(10_000), 15_000) as { outcome: string; fonts: string; pending: number };
+    const settled = (await evaluate(ws, pending, counter, settleScript(10_000), 15_000)) as {
+      outcome: string;
+      fonts: string;
+      pending: number;
+    };
     if (settled.outcome !== 'ready') {
-      throw new Error(`page did not settle within 10s (fonts ${settled.fonts}, ${settled.pending} image(s) still loading)`);
+      throw new Error(
+        `page did not settle within 10s (fonts ${settled.fonts}, ${settled.pending} image(s) still loading)`,
+      );
     }
     await evaluate(ws, pending, counter, stillScript, 5_000);
     await evaluate(ws, pending, counter, paintedScript, 5_000);
-    const shot = await send(ws, pending, counter, 'Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, 20_000);
+    const shot = await send(
+      ws,
+      pending,
+      counter,
+      'Page.captureScreenshot',
+      { format: 'png', captureBeyondViewport: false },
+      20_000,
+    );
     if (!shot.result?.data) throw new Error(`no screenshot data: ${shot.error?.message ?? 'unknown error'}`);
     const png = Buffer.from(shot.result.data, 'base64');
     await checkMasterSize(png, variant);
@@ -407,10 +523,10 @@ async function captureSite(chromePath: string, dir: URL, slug: string, url: stri
   const failures: string[] = [];
   const fail = (variant: CaptureVariant, error: unknown) =>
     failures.push(`${variant.device}-${variant.scheme}: ${error instanceof Error ? error.message : error}`);
-  await withBrowser(chromePath, async endpoint => {
+  await withBrowser(chromePath, async (endpoint) => {
     const variants = captureVariants();
-    for (const light of variants.filter(variant => variant.scheme === 'light')) {
-      const dark = variants.find(variant => variant.device === light.device && variant.scheme === 'dark')!;
+    for (const light of variants.filter((variant) => variant.scheme === 'light')) {
+      const dark = variants.find((variant) => variant.device === light.device && variant.scheme === 'dark')!;
       let lightPng: Buffer;
       try {
         lightPng = await captureVariant(endpoint, url, light);
@@ -423,7 +539,9 @@ async function captureSite(chromePath: string, dir: URL, slug: string, url: stri
         const darkPng = await captureVariant(endpoint, url, dark);
         if (await identicalPixels(lightPng, darkPng)) {
           await rm(new URL(masterPath(slug, dark), dir), { force: true });
-          console.log(`${slug}: ${light.device} has no dark theme (dark capture matches light), so no ${masterPath(slug, dark)}`);
+          console.log(
+            `${slug}: ${light.device} has no dark theme (dark capture matches light), so no ${masterPath(slug, dark)}`,
+          );
         } else {
           await writeMaster(dir, slug, dark, darkPng);
         }

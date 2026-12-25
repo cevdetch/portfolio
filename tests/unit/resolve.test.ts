@@ -7,7 +7,10 @@ test('a Work arrives with its Facts and the Techs of its Stack, in Stack order',
   const p = fixturePortfolio();
   p.works[0]!.data.stack = ['molly', 'typescript'];
   const deadhead = resolvePortfolio(p, fixtureSnapshot()).work('deadhead');
-  assert.deepEqual(deadhead.techs.map(tech => tech.label), ['Molly', 'TypeScript']);
+  assert.deepEqual(
+    deadhead.techs.map((tech) => tech.label),
+    ['Molly', 'TypeScript'],
+  );
   assert.equal(deadhead.facts.repoUrl, 'https://github.com/cevdetch/deadhead');
   assert.equal(deadhead.facts.commitCount, 412);
 });

@@ -36,7 +36,8 @@ export async function fastForward(
     try {
       return await move();
     } catch (error) {
-      const pending = error instanceof Error && /failed: 422 .*Required status check .*is expected/su.test(error.message);
+      const pending =
+        error instanceof Error && /failed: 422 .*Required status check .*is expected/su.test(error.message);
       if (!pending || delay === undefined) throw error;
       await wait(delay);
     }
@@ -56,7 +57,10 @@ export function refreshBranch(runId: string): string {
 /** The gate check the refresh run posts on its commit: the check main's rules require, earned in this run. */
 export function gateCheck(sha: string, runUrl: string) {
   return {
-    name: 'gate', head_sha: sha, status: 'completed', conclusion: 'success',
+    name: 'gate',
+    head_sha: sha,
+    status: 'completed',
+    conclusion: 'success',
     output: {
       title: 'The refresh run passed the gates',
       summary: `The weekly fetch-facts workflow ran the type check, the unit and build tests, the build, the output and HTML checks, the privacy gate, lychee and Lighthouse on this exact tree before committing it: ${runUrl}`,
@@ -66,19 +70,41 @@ export function gateCheck(sha: string, runUrl: string) {
 
 if (import.meta.main) {
   try {
-    const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_REF_NAME: branch, GITHUB_RUN_ID: runId, GITHUB_SERVER_URL: server } = process.env;
+    const {
+      GITHUB_TOKEN: token,
+      GITHUB_REPOSITORY: repo,
+      GITHUB_REF_NAME: branch,
+      GITHUB_RUN_ID: runId,
+      GITHUB_SERVER_URL: server,
+    } = process.env;
     const changesFile = process.argv[2];
     if (!token || !repo || !branch || !runId || !server || !changesFile) {
-      throw new Error('Needs GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_RUN_ID, GITHUB_SERVER_URL and a changes file.');
+      throw new Error(
+        'Needs GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_RUN_ID, GITHUB_SERVER_URL and a changes file.',
+      );
     }
     const lines = readFileSync(changesFile, 'utf8').split('\n').filter(Boolean);
-    const { changed, deleted } = parsePorcelain(execFileSync('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', '--', 'src/facts'], { encoding: 'utf8' }));
-    if (!lines.length || !changed.length && !deleted.length) { console.log('Nothing to commit.'); process.exit(0); }
+    const { changed, deleted } = parsePorcelain(
+      execFileSync(
+        'git',
+        ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', '--', 'src/facts'],
+        { encoding: 'utf8' },
+      ),
+    );
+    if (!lines.length || (!changed.length && !deleted.length)) {
+      console.log('Nothing to commit.');
+      process.exit(0);
+    }
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
     const api = async (method: string, path: string, body?: unknown): Promise<unknown> => {
       const response = await fetch(`https://api.github.com/repos/${repo}${path}`, {
-        method, headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
+        method,
+        headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
       if (!response.ok) throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
@@ -90,25 +116,38 @@ if (import.meta.main) {
       const response = await fetch('https://api.github.com/graphql', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: mutation, variables: { input: {
-          branch: { repositoryNameWithOwner: repo, branchName: side },
-          expectedHeadOid: head,
-          message: commitMessage(lines),
-          fileChanges: {
-            additions: changed.map(path => ({ path, contents: readFileSync(path).toString('base64') })),
-            deletions: deleted.map(path => ({ path })),
+        body: JSON.stringify({
+          query: mutation,
+          variables: {
+            input: {
+              branch: { repositoryNameWithOwner: repo, branchName: side },
+              expectedHeadOid: head,
+              message: commitMessage(lines),
+              fileChanges: {
+                additions: changed.map((path) => ({ path, contents: readFileSync(path).toString('base64') })),
+                deletions: deleted.map((path) => ({ path })),
+              },
+            },
           },
-        } } }),
+        }),
       });
-      const result = await response.json() as { data?: { createCommitOnBranch: { commit: { oid: string; url: string } } }; errors?: unknown[] };
-      if (!response.ok || result.errors) throw new Error(`Commit failed: ${JSON.stringify(result.errors ?? response.status)}`);
+      const result = (await response.json()) as {
+        data?: { createCommitOnBranch: { commit: { oid: string; url: string } } };
+        errors?: unknown[];
+      };
+      if (!response.ok || result.errors)
+        throw new Error(`Commit failed: ${JSON.stringify(result.errors ?? response.status)}`);
       const commit = result.data!.createCommitOnBranch.commit;
       await api('POST', '/check-runs', gateCheck(commit.oid, `${server}/${repo}/actions/runs/${runId}`));
       // A fast-forward only: if main moved during the run, this fails rather than overwrite it.
-      await fastForward(async () => { await api('PATCH', `/git/refs/heads/${branch}`, { sha: commit.oid, force: false }); }, sleep);
+      await fastForward(async () => {
+        await api('PATCH', `/git/refs/heads/${branch}`, { sha: commit.oid, force: false });
+      }, sleep);
       console.log(`Committed ${commit.url} and moved ${branch} to it.`);
     } finally {
-      await api('DELETE', `/git/refs/heads/${side}`).catch((error: unknown) => console.error(`Could not delete ${side}: ${error instanceof Error ? error.message : error}`));
+      await api('DELETE', `/git/refs/heads/${side}`).catch((error: unknown) =>
+        console.error(`Could not delete ${side}: ${error instanceof Error ? error.message : error}`),
+      );
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);

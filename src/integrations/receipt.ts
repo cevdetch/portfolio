@@ -29,8 +29,13 @@ function object(value: unknown): value is Record<string, unknown> {
 function localFile(value: unknown, directory: boolean): URL {
   if (typeof value !== 'string') throw new Error('Expected a local file URL.');
   const url = new URL(value);
-  if (url.protocol !== 'file:' || value.includes('?') || value.includes('#')
-    || (directory && !url.pathname.endsWith('/'))) throw new Error('Invalid local output URL.');
+  if (
+    url.protocol !== 'file:' ||
+    value.includes('?') ||
+    value.includes('#') ||
+    (directory && !url.pathname.endsWith('/'))
+  )
+    throw new Error('Invalid local output URL.');
   fileURLToPath(url);
   return url;
 }
@@ -39,8 +44,14 @@ function pageUrl(value: unknown, origin: URL, base: string): URL {
   const url = new URL(value);
   const prefix = new URL(origin);
   prefix.pathname = base.endsWith('/') ? base : `${base}/`;
-  if (url.origin !== origin.origin || url.username || url.password || value.includes('?') || value.includes('#')
-    || (url.pathname !== prefix.pathname.slice(0, -1) && !url.pathname.startsWith(prefix.pathname))) {
+  if (
+    url.origin !== origin.origin ||
+    url.username ||
+    url.password ||
+    value.includes('?') ||
+    value.includes('#') ||
+    (url.pathname !== prefix.pathname.slice(0, -1) && !url.pathname.startsWith(prefix.pathname))
+  ) {
     throw new Error('Page URL is outside the recorded site/base.');
   }
   return url;
@@ -49,10 +60,17 @@ function pageUrl(value: unknown, origin: URL, base: string): URL {
 export async function readBuildReceipt(root: URL): Promise<BuildReceipt> {
   try {
     const value: unknown = JSON.parse(await readFile(location(root), 'utf8'));
-    if (!object(value) || value['version'] !== 2 || typeof value['site'] !== 'string'
-      || typeof value['base'] !== 'string' || !value['base'].startsWith('/')
-      || /[\\?#\u0000-\u001f]/.test(value['base']) || value['base'].startsWith('//')
-      || !Array.isArray(value['pages']) || !Array.isArray(value['sitemapUrls'])) {
+    if (
+      !object(value) ||
+      value['version'] !== 2 ||
+      typeof value['site'] !== 'string' ||
+      typeof value['base'] !== 'string' ||
+      !value['base'].startsWith('/') ||
+      /[\\?#\u0000-\u001f]/.test(value['base']) ||
+      value['base'].startsWith('//') ||
+      !Array.isArray(value['pages']) ||
+      !Array.isArray(value['sitemapUrls'])
+    ) {
       throw new Error('Invalid receipt schema.');
     }
     const origin = validateSiteOrigin(value['site'], true)!;
@@ -60,19 +78,30 @@ export async function readBuildReceipt(root: URL): Promise<BuildReceipt> {
     const format = value['format'];
     if (format !== 'directory' && format !== 'file' && format !== 'preserve') throw new Error('Invalid output format.');
     const dir = localFile(value['outDir'], true);
-    const files = new Set<string>(), identities = new Set<string>();
+    const files = new Set<string>(),
+      identities = new Set<string>();
     const pages: BuildReceipt['pages'][number][] = [];
     for (const entry of value['pages']) {
       if (!object(entry) || typeof entry['owned'] !== 'boolean') throw new Error('Invalid page record.');
       const file = localFile(entry['file'], false);
       const url = pageUrl(entry['url'], origin, base);
       const path = fileURLToPath(file);
-      if (!file.href.startsWith(dir.href) || !file.pathname.endsWith('.html')
-        || files.has(path) || identities.has(url.href)) throw new Error('Invalid or duplicate emitted page.');
-      files.add(path); identities.add(url.href);
+      if (
+        !file.href.startsWith(dir.href) ||
+        !file.pathname.endsWith('.html') ||
+        files.has(path) ||
+        identities.has(url.href)
+      )
+        throw new Error('Invalid or duplicate emitted page.');
+      files.add(path);
+      identities.add(url.href);
       const page: BuildReceipt['pages'][number] = { file: file.href, url: url.href, owned: entry['owned'] };
       if ('generatedImageUrl' in entry) {
-        if (!page.owned || typeof entry['generatedImageUrl'] !== 'string' || entry['generatedImageUrl'] !== await getGeneratedImageUrl(url.pathname, origin, base)) {
+        if (
+          !page.owned ||
+          typeof entry['generatedImageUrl'] !== 'string' ||
+          entry['generatedImageUrl'] !== (await getGeneratedImageUrl(url.pathname, origin, base))
+        ) {
           throw new Error('Invalid generated image identity.');
         }
         page.generatedImageUrl = entry['generatedImageUrl'];
@@ -84,11 +113,15 @@ export async function readBuildReceipt(root: URL): Promise<BuildReceipt> {
     for (const entry of value['sitemapUrls']) {
       const url = pageUrl(entry, origin, base).href;
       if (!identities.has(url) || selected.has(url)) throw new Error('Invalid or duplicate sitemap selection.');
-      selected.add(url); sitemapUrls.push(url);
+      selected.add(url);
+      sitemapUrls.push(url);
     }
     return { version: 2, site: origin.href, base, outDir: dir.href, format, pages, sitemapUrls };
   } catch (cause) {
     const detail = cause instanceof Error ? cause.message : String(cause);
-    throw new Error(`No valid successful build receipt: ${detail} Run bun run build with site configured before checking output.`, { cause });
+    throw new Error(
+      `No valid successful build receipt: ${detail} Run bun run build with site configured before checking output.`,
+      { cause },
+    );
   }
 }

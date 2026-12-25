@@ -4,9 +4,12 @@ import { resolveSeo, type LayoutProps, type SeoContext } from '../../src/lib/seo
 
 const props: LayoutProps = { title: 'A page', description: 'A page description.' };
 const context: SeoContext = {
-  site: 'https://example.test', base: '/project/',
+  site: 'https://example.test',
+  base: '/project/',
   url: new URL('http://localhost/project/about/?tracking=1#section'),
-  mode: 'build', siteNoindex: false, socialImages: false,
+  mode: 'build',
+  siteNoindex: false,
+  socialImages: false,
 };
 
 test('required text stays complete and defaults produce no direction or social data', async () => {
@@ -27,12 +30,28 @@ test('required text stays complete and defaults produce no direction or social d
 
 test('required text, language, direction and noindex reject invalid runtime props', async () => {
   const invalid: Record<string, unknown>[] = [
-    { title: undefined }, { title: '' }, { title: ' \n' }, { title: 12 },
-    { description: undefined }, { description: '' }, { description: ' ' },
-    { lang: '' }, { lang: ' ' }, { lang: false }, { dir: 'sideways' },
-    { dir: '' }, { noindex: 'true' }, { noindex: 'false' }, { noindex: 0 },
-    { noindex: null }, { canonical: true }, { image: null }, { image: true },
-    { image: { src: '' } }, { image: { src: ' ' } }, { image: { alt: true } },
+    { title: undefined },
+    { title: '' },
+    { title: ' \n' },
+    { title: 12 },
+    { description: undefined },
+    { description: '' },
+    { description: ' ' },
+    { lang: '' },
+    { lang: ' ' },
+    { lang: false },
+    { dir: 'sideways' },
+    { dir: '' },
+    { noindex: 'true' },
+    { noindex: 'false' },
+    { noindex: 0 },
+    { noindex: null },
+    { canonical: true },
+    { image: null },
+    { image: true },
+    { image: { src: '' } },
+    { image: { src: ' ' } },
+    { image: { alt: true } },
   ];
   for (const overrides of invalid) {
     await assert.rejects(resolveSeo({ ...props, ...overrides } as LayoutProps, context));
@@ -49,10 +68,14 @@ test('language does not infer direction and explicit directions are preserved', 
 });
 
 test('manual image and canonical use project-root resolution and explicit queries', async () => {
-  const seo = await resolveSeo({
-    ...props, canonical: 'original/?page=2',
-    image: { src: 'images/share.png?v=3', alt: ' An illustration. ' },
-  }, context);
+  const seo = await resolveSeo(
+    {
+      ...props,
+      canonical: 'original/?page=2',
+      image: { src: 'images/share.png?v=3', alt: ' An illustration. ' },
+    },
+    context,
+  );
   assert.equal(seo.canonicalUrl, 'https://example.test/project/original/?page=2');
   assert.deepEqual(seo.social, {
     url: 'https://example.test/project/original/?page=2',
@@ -63,9 +86,15 @@ test('manual image and canonical use project-root resolution and explicit querie
 });
 
 test('page noindex and preview noindex retain canonical and explicit manual images', async () => {
-  for (const [pageNoindex, siteNoindex] of [[true, false], [false, true], [true, true]] as const) {
-    const seo = await resolveSeo({ ...props, noindex: pageNoindex, image: { src: '/share.png' } },
-      { ...context, siteNoindex });
+  for (const [pageNoindex, siteNoindex] of [
+    [true, false],
+    [false, true],
+    [true, true],
+  ] as const) {
+    const seo = await resolveSeo(
+      { ...props, noindex: pageNoindex, image: { src: '/share.png' } },
+      { ...context, siteNoindex },
+    );
     assert.equal(seo.robotsNoindex, true);
     assert.equal(seo.canonicalUrl, 'https://example.test/project/about/');
     assert.equal(seo.social?.imageUrl, 'https://example.test/share.png');
@@ -81,8 +110,7 @@ test('canonical false omits only the link while social URL uses actual page iden
 });
 
 test('manual image alt is opt-in and blank alt is omitted without a text fallback', async () => {
-  for (const image of [{ src: '/share.png' }, { src: '/share.png', alt: '' },
-    { src: '/share.png', alt: ' \n' }]) {
+  for (const image of [{ src: '/share.png' }, { src: '/share.png', alt: '' }, { src: '/share.png', alt: ' \n' }]) {
     const seo = await resolveSeo({ ...props, image }, context);
     assert.equal(seo.social?.imageUrl, 'https://example.test/share.png');
     assert.equal(seo.social?.imageAlt, undefined);
@@ -99,8 +127,10 @@ test('no image source means no social data when automatic images are disabled', 
 });
 
 test('development without site omits canonical and social metadata even with an absolute image', async () => {
-  const seo = await resolveSeo({ ...props, image: { src: 'https://cdn.example.test/share.png' } },
-    { ...context, mode: 'dev', site: undefined, socialImages: true });
+  const seo = await resolveSeo(
+    { ...props, image: { src: 'https://cdn.example.test/share.png' } },
+    { ...context, mode: 'dev', site: undefined, socialImages: true },
+  );
   assert.equal(seo.title, props.title);
   assert.equal(seo.canonicalUrl, undefined);
   assert.equal(seo.social, undefined);

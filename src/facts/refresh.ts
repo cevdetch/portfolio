@@ -1,17 +1,46 @@
 import type { ContributionOverrides } from '../schemas/contributions.ts';
 import type { PackageRef } from '../schemas/work.ts';
 import type { Client } from './client.ts';
-import { shownLighthouse, type Contribution, type LighthouseFacts, type RepoFacts, type Snapshot, type WorkFacts } from './schema.ts';
+import {
+  shownLighthouse,
+  type Contribution,
+  type LighthouseFacts,
+  type RepoFacts,
+  type Snapshot,
+  type WorkFacts,
+} from './schema.ts';
 import { lighthouseLabels } from './snapshot.ts';
 import {
-  contributionsQuery, countDiscussion, GITHUB_API, HANDLE, lastPage, toContribution, toPkgbuilds, toRepoFacts, toRuleCounts, toRuleFiles,
-  type GhBlob, type GhComment, type GhCommit, type GhRelease, type GhRepo, type GhSearch, type GhTree,
+  contributionsQuery,
+  countDiscussion,
+  GITHUB_API,
+  HANDLE,
+  lastPage,
+  toContribution,
+  toPkgbuilds,
+  toRepoFacts,
+  toRuleCounts,
+  toRuleFiles,
+  type GhBlob,
+  type GhComment,
+  type GhCommit,
+  type GhRelease,
+  type GhRepo,
+  type GhSearch,
+  type GhTree,
 } from './sources/github.ts';
 import { checkSvg, sha256 } from './sources/icons.ts';
 import type { LighthouseMeasurement, MeasureLighthouse } from './sources/pagespeed.ts';
 import { toAurFacts, toNpmFacts, type AurInfo, type NpmDoc } from './sources/registries.ts';
 
-export interface WorkSource { id: string; repo?: string; site?: string; packages: readonly PackageRef[]; pkgbuilds: boolean; rules?: boolean }
+export interface WorkSource {
+  id: string;
+  repo?: string;
+  site?: string;
+  packages: readonly PackageRef[];
+  pkgbuilds: boolean;
+  rules?: boolean;
+}
 export interface CollectOptions {
   highlights?: readonly string[];
   previous?: Snapshot | undefined;
@@ -20,7 +49,9 @@ export interface CollectOptions {
   warn?: (message: string) => void;
 }
 export interface Collected {
-  works: Record<string, WorkFacts>; contributions: Contribution[]; icons: { workId: string; svg: string }[];
+  works: Record<string, WorkFacts>;
+  contributions: Contribution[];
+  icons: { workId: string; svg: string }[];
   // Measurements under 100, kept off the pages: one line per site, naming the scores and the audits that failed.
   held: string[];
 }
@@ -31,24 +62,39 @@ async function required<T>(client: Client, url: string): Promise<{ data: T; head
   return result;
 }
 
-interface RepoResult { facts: RepoFacts; pkgbuilds?: string[]; rules?: WorkFacts['rules'] }
+interface RepoResult {
+  facts: RepoFacts;
+  pkgbuilds?: string[];
+  rules?: WorkFacts['rules'];
+}
 
 /** Reads each rule file's blob, a few at a time, at the given ref, and counts the rules and the head-scoped ones. */
 async function ruleCounts(client: Client, repo: string, ref: string): Promise<NonNullable<WorkFacts['rules']>> {
-  const files = toRuleFiles((await required<GhTree>(client, `${GITHUB_API}/repos/${repo}/git/trees/${ref}?recursive=1`)).data);
+  const files = toRuleFiles(
+    (await required<GhTree>(client, `${GITHUB_API}/repos/${repo}/git/trees/${ref}?recursive=1`)).data,
+  );
   if (files.length === 0) throw new Error(`${repo}@${ref}: no rule files under content/rules`);
   const texts: string[] = [];
   for (let i = 0; i < files.length; i += 8) {
-    texts.push(...await Promise.all(files.slice(i, i + 8).map(async file => {
-      const { data } = await required<GhBlob>(client, `${GITHUB_API}/repos/${repo}/git/blobs/${file.sha}`);
-      if (data.encoding !== 'base64') throw new Error(`${repo}/${file.path}: unexpected blob encoding ${data.encoding}`);
-      return Buffer.from(data.content, 'base64').toString('utf8');
-    })));
+    texts.push(
+      ...(await Promise.all(
+        files.slice(i, i + 8).map(async (file) => {
+          const { data } = await required<GhBlob>(client, `${GITHUB_API}/repos/${repo}/git/blobs/${file.sha}`);
+          if (data.encoding !== 'base64')
+            throw new Error(`${repo}/${file.path}: unexpected blob encoding ${data.encoding}`);
+          return Buffer.from(data.content, 'base64').toString('utf8');
+        }),
+      )),
+    );
   }
   return toRuleCounts(texts);
 }
 
-async function repoFacts(client: Client, source: WorkSource & { repo: string }, previous: Snapshot | undefined): Promise<RepoResult> {
+async function repoFacts(
+  client: Client,
+  source: WorkSource & { repo: string },
+  previous: Snapshot | undefined,
+): Promise<RepoResult> {
   const url = `${GITHUB_API}/repos/${source.repo}`;
   const found = await client.json<GhRepo>(url);
   if (!found) {
@@ -68,14 +114,26 @@ async function repoFacts(client: Client, source: WorkSource & { repo: string }, 
   const release = (await client.json<GhRelease>(`${GITHUB_API}/repos/${source.repo}/releases/latest`))?.data ?? null;
   const facts = toRepoFacts({ repo, newest, oldest, commitCount: count, release });
   const pkgbuilds = source.pkgbuilds
-    ? toPkgbuilds((await required<GhTree>(client, `${GITHUB_API}/repos/${source.repo}/git/trees/${repo.default_branch}?recursive=1`)).data)
+    ? toPkgbuilds(
+        (
+          await required<GhTree>(
+            client,
+            `${GITHUB_API}/repos/${source.repo}/git/trees/${repo.default_branch}?recursive=1`,
+          )
+        ).data,
+      )
     : undefined;
   // The published catalogue: the latest release's tag, or the default branch before a first release. A tag never
   // moves, so the last counts stand while it is unchanged, sparing a few hundred blob requests a run.
   const before = previous?.works[source.id];
   const tag = facts.latestRelease?.tag;
-  const kept = tag && before?.rules && before.repo && !before.repo.private && before.repo.latestRelease?.tag === tag ? before.rules : undefined;
-  const rules = source.rules ? kept ?? await ruleCounts(client, source.repo, tag ?? repo.default_branch) : undefined;
+  const kept =
+    tag && before?.rules && before.repo && !before.repo.private && before.repo.latestRelease?.tag === tag
+      ? before.rules
+      : undefined;
+  const rules = source.rules
+    ? (kept ?? (await ruleCounts(client, source.repo, tag ?? repo.default_branch)))
+    : undefined;
   return { facts, ...(pkgbuilds ? { pkgbuilds } : {}), ...(rules ? { rules } : {}) };
 }
 
@@ -84,14 +142,20 @@ async function packageFacts(client: Client, pkg: PackageRef) {
     const doc = await client.json<NpmDoc>(`https://registry.npmjs.org/${pkg.name.replace('/', '%2F')}`);
     return toNpmFacts(pkg.name, doc?.data ?? null);
   }
-  const info = await required<AurInfo>(client, `https://aur.archlinux.org/rpc/v5/info?arg[]=${encodeURIComponent(pkg.name)}`);
+  const info = await required<AurInfo>(
+    client,
+    `https://aur.archlinux.org/rpc/v5/info?arg[]=${encodeURIComponent(pkg.name)}`,
+  );
   return toAurFacts(pkg.name, info.data);
 }
 
 /** The Contribution highlights in contributions.yaml, as `owner/repo#number`. */
 export function highlightedPulls(overrides: ContributionOverrides): string[] {
-  return overrides.upstreams.flatMap(upstream => Object.entries(upstream.pulls)
-    .filter(([, pull]) => pull.highlight).map(([number]) => `${upstream.repo}#${number}`));
+  return overrides.upstreams.flatMap((upstream) =>
+    Object.entries(upstream.pulls)
+      .filter(([, pull]) => pull.highlight)
+      .map(([number]) => `${upstream.repo}#${number}`),
+  );
 }
 
 async function allPages<T>(client: Client, url: string): Promise<T[]> {
@@ -132,12 +196,14 @@ const lighthouseConcurrency = 2;
 async function inPool<T, R>(items: readonly T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = [];
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await run(items[index]!);
-    }
-  }));
+  await Promise.all(
+    Array.from({ length: Math.min(size, items.length) }, async () => {
+      while (next < items.length) {
+        const index = next++;
+        results[index] = await run(items[index]!);
+      }
+    }),
+  );
   return results;
 }
 
@@ -159,22 +225,32 @@ async function lighthouseFacts(sources: readonly (WorkSource & { site: string })
   const found = new Map<string, NonNullable<WorkFacts['lighthouse']>>();
   const reports: string[] = [];
   const { lighthouse: measure, warn = console.warn } = options;
-  const results = await inPool(sources, lighthouseConcurrency, async source => measure ? measure(source.site) : undefined);
+  const results = await inPool(sources, lighthouseConcurrency, async (source) =>
+    measure ? measure(source.site) : undefined,
+  );
   sources.forEach((source, index) => {
     const previous = options.previous?.works[source.id];
     const moved = previous?.lighthouse !== undefined && previous.lighthouse.site !== source.site;
     const last = moved ? undefined : previous?.lighthouse;
     const shown = moved ? undefined : shownLighthouse(previous);
-    const kept = shown ? 'keeping the last scores'
-      : moved ? 'the last scores were measured on another site, so none are kept' : 'no earlier scores to keep';
+    const kept = shown
+      ? 'keeping the last scores'
+      : moved
+        ? 'the last scores were measured on another site, so none are kept'
+        : 'no earlier scores to keep';
     const result = results[index];
     if (result && 'facts' in result) {
       const { facts } = result;
       const passed = toShown(facts, source.site);
       found.set(source.id, shown ?? passed ?? { held: true, site: source.site });
       if (passed) return;
-      const under = lighthouseLabels.filter(([key]) => facts[key] < 100).map(([key, label]) => `${label} ${facts[key]}`).join(', ');
-      reports.push(`${source.id}: Lighthouse measured ${under} on ${source.site}, so it is not published; ${kept}. Failing audits: ${result.shortfalls?.join(', ') || 'none listed'}${result.evidence?.length ? `. Found: ${result.evidence.join('; ')}` : ''}`);
+      const under = lighthouseLabels
+        .filter(([key]) => facts[key] < 100)
+        .map(([key, label]) => `${label} ${facts[key]}`)
+        .join(', ');
+      reports.push(
+        `${source.id}: Lighthouse measured ${under} on ${source.site}, so it is not published; ${kept}. Failing audits: ${result.shortfalls?.join(', ') || 'none listed'}${result.evidence?.length ? `. Found: ${result.evidence.join('; ')}` : ''}`,
+      );
       return;
     }
     if (last) found.set(source.id, last);
@@ -183,14 +259,22 @@ async function lighthouseFacts(sources: readonly (WorkSource & { site: string })
   return { found, reports };
 }
 
-export async function collectFacts(sources: readonly WorkSource[], client: Client, options: CollectOptions = {}): Promise<Collected> {
+export async function collectFacts(
+  sources: readonly WorkSource[],
+  client: Client,
+  options: CollectOptions = {},
+): Promise<Collected> {
   const works: Record<string, WorkFacts> = {};
   const icons: Collected['icons'] = [];
   for (const source of sources) {
     if (!source.repo && !source.site && source.packages.length === 0) continue;
     const facts: WorkFacts = { packages: [] };
     if (source.repo) {
-      const { facts: repo, pkgbuilds, rules } = await repoFacts(client, { ...source, repo: source.repo }, options.previous);
+      const {
+        facts: repo,
+        pkgbuilds,
+        rules,
+      } = await repoFacts(client, { ...source, repo: source.repo }, options.previous);
       facts.repo = repo;
       if (pkgbuilds) facts.pkgbuilds = pkgbuilds;
       if (rules) facts.rules = rules;
@@ -199,7 +283,8 @@ export async function collectFacts(sources: readonly WorkSource[], client: Clien
     if (source.site) {
       const icon = await client.text(new URL('icon.svg', source.site).href);
       if (icon) {
-        if (!icon.contentType.startsWith('image/svg+xml')) throw new Error(`${source.id}: /icon.svg is ${icon.contentType}, not image/svg+xml`);
+        if (!icon.contentType.startsWith('image/svg+xml'))
+          throw new Error(`${source.id}: /icon.svg is ${icon.contentType}, not image/svg+xml`);
         const problems = checkSvg(icon.body);
         if (problems.length) throw new Error(`${source.id}: /icon.svg rejected: ${problems.join(', ')}`);
         icons.push({ workId: source.id, svg: icon.body });

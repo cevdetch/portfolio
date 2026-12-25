@@ -11,8 +11,10 @@ export async function checkPortrait(bytes: Uint8Array): Promise<string[]> {
   const meta = await sharp(bytes).metadata();
   if (meta.format !== 'jpeg') errors.push(`is ${meta.format}; a portrait must be a JPEG`);
   if (meta.width !== meta.height) errors.push(`is ${meta.width}x${meta.height}; a portrait must be square`);
-  else if (meta.width < portraitLimits.minSize) errors.push(`is ${meta.width}x${meta.height}; a portrait must be at least ${portraitLimits.minSize} px`);
-  if (bytes.length >= portraitLimits.maxBytes) errors.push(`weighs ${bytes.length} bytes; a portrait must stay under ${portraitLimits.maxBytes}`);
+  else if (meta.width < portraitLimits.minSize)
+    errors.push(`is ${meta.width}x${meta.height}; a portrait must be at least ${portraitLimits.minSize} px`);
+  if (bytes.length >= portraitLimits.maxBytes)
+    errors.push(`weighs ${bytes.length} bytes; a portrait must stay under ${portraitLimits.maxBytes}`);
   if (meta.exif) errors.push('carries EXIF metadata');
   if (meta.xmp) errors.push('carries XMP metadata');
   if (meta.iptc) errors.push('carries IPTC metadata');

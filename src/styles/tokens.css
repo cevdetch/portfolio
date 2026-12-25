@@ -18,7 +18,7 @@
       --rule: #2a2d29;
     }
   }
-  :root[data-scheme="light"] {
+  :root[data-scheme='light'] {
     color-scheme: light;
     --bg: #fdfdfb;
     --bg-sunk: #f4f4f0;
@@ -26,7 +26,7 @@
     --muted: #64665e;
     --rule: #e3e3dc;
   }
-  :root[data-scheme="dark"] {
+  :root[data-scheme='dark'] {
     color-scheme: dark;
     --bg: #101210;
     --bg-sunk: #191b18;

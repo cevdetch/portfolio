@@ -7,7 +7,8 @@ export function lintText(where: string, text: string, pronounFree: boolean): str
   const problems: string[] = [];
   if (placeholder.test(text)) problems.push(`${where}: placeholder text`);
   if (version.test(text)) problems.push(`${where}: a version is a Fact; remove it from Story`);
-  if (pronounFree && (firstPerson.test(text) || pronoun.test(text))) problems.push(`${where}: Story is verb-led and pronoun-free`);
+  if (pronounFree && (firstPerson.test(text) || pronoun.test(text)))
+    problems.push(`${where}: Story is verb-led and pronoun-free`);
   return problems;
 }
 
@@ -15,5 +16,5 @@ export const caseStudySections = ['Problem', 'Constraints', 'Decisions', 'Result
 
 export function caseStudyHeadings(body: string): string[] {
   const prose = body.replace(/^(```|~~~)[\s\S]*?^\1[^\n]*$/gm, '');
-  return [...prose.matchAll(/^##[ \t]+(.+?)[ \t]*#*[ \t]*$/gm)].map(match => match[1]!);
+  return [...prose.matchAll(/^##[ \t]+(.+?)[ \t]*#*[ \t]*$/gm)].map((match) => match[1]!);
 }
