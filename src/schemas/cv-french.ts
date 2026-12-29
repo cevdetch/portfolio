@@ -1,6 +1,6 @@
-import { z } from 'astro/zod';
-import { id, line } from './common.ts';
-import { cvSchema } from './cv.ts';
+import { z } from "astro/zod";
+import { id, line } from "./common.ts";
+import { cvSchema } from "./cv.ts";
 
 // The French CV's text (ADR 0002, ADR 0004). Entries point at the shared data by id; dates, links, levels and
 // counts stay there, so a strict object rejects them here. The file feeds only the CV, so inline Markdown is allowed.

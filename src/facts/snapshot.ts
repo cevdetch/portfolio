@@ -1,13 +1,13 @@
-import { publicRepo, type LighthouseFacts, type Snapshot, type WorkFacts } from './schema.ts';
+import { publicRepo, type LighthouseFacts, type Snapshot, type WorkFacts } from "./schema.ts";
 
-type Payload = Pick<Snapshot, 'works' | 'contributions'>;
+type Payload = Pick<Snapshot, "works" | "contributions">;
 
 /** Sorted keys, two-space indent, trailing newline: one stable file, one reviewable diff. */
 export function stableJson(value: unknown): string {
   return `${JSON.stringify(
     value,
     (_key, item: unknown) =>
-      item && typeof item === 'object' && !Array.isArray(item)
+      item && typeof item === "object" && !Array.isArray(item)
         ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))
         : item,
     2,
@@ -46,27 +46,27 @@ export function mergeSnapshot(
   return { changed, snapshot: { version: 1, refreshedAt, ...payload } };
 }
 
-export const lighthouseLabels: [keyof Omit<LighthouseFacts, 'measuredAt' | 'site'>, string][] = [
-  ['performance', 'performance'],
-  ['accessibility', 'accessibility'],
-  ['bestPractices', 'best practices'],
-  ['seo', 'SEO'],
+export const lighthouseLabels: [keyof Omit<LighthouseFacts, "measuredAt" | "site">, string][] = [
+  ["performance", "performance"],
+  ["accessibility", "accessibility"],
+  ["bestPractices", "best practices"],
+  ["seo", "SEO"],
 ];
 
-function lighthouseLines(id: string, before: WorkFacts['lighthouse'], after: WorkFacts['lighthouse']): string[] {
+function lighthouseLines(id: string, before: WorkFacts["lighthouse"], after: WorkFacts["lighthouse"]): string[] {
   if (!after) return before ? [`${id}: Lighthouse scores removed`] : [];
   // Shown scores are always 100s, so on one site the only news is moving in or out of held.
-  if (before && before.site === after.site && 'held' in before === 'held' in after) return [];
-  const where = after.site ? ` on ${new URL(after.site).host}` : '';
+  if (before && before.site === after.site && "held" in before === "held" in after) return [];
+  const where = after.site ? ` on ${new URL(after.site).host}` : "";
   return [
-    'held' in after
+    "held" in after
       ? `${id}: Lighthouse held${where}, under 100 with no earlier scores to show`
       : `${id}: Lighthouse measured${where}, 100 in all four categories`,
   ];
 }
 
 export function describeChanges(previous: Snapshot | undefined, next: Snapshot): string[] {
-  if (!previous) return ['first Snapshot'];
+  if (!previous) return ["first Snapshot"];
   const lines: string[] = [];
   const ids = [...new Set([...Object.keys(previous.works), ...Object.keys(next.works)])].sort();
   for (const id of ids) {
@@ -83,22 +83,22 @@ export function describeChanges(previous: Snapshot | undefined, next: Snapshot):
     const emitted = lines.length;
     for (const pkg of after.packages) {
       const old = before.packages.find((item) => item.registry === pkg.registry && item.name === pkg.name);
-      const from = old?.published ? old.version : 'unpublished';
-      const to = pkg.published ? pkg.version : 'unpublished';
+      const from = old?.published ? old.version : "unpublished";
+      const to = pkg.published ? pkg.version : "unpublished";
       if (from !== to) lines.push(`${id}: ${pkg.registry} ${pkg.name} ${from} → ${to}`);
     }
     const was = before.repo?.private;
     const is = after.repo?.private;
     if (was !== undefined && is !== undefined && was !== is) {
       // One line for the flip; the public side's licence, release and commits appearing or vanishing follow from it.
-      lines.push(`${id}: source ${was ? 'private' : 'public'} → ${is ? 'private' : 'public'}`);
+      lines.push(`${id}: source ${was ? "private" : "public"} → ${is ? "private" : "public"}`);
     } else {
       const from = publicRepo(before);
       const to = publicRepo(after);
       if (from?.license !== to?.license)
-        lines.push(`${id}: licence ${from?.license ?? 'none'} → ${to?.license ?? 'none'}`);
+        lines.push(`${id}: licence ${from?.license ?? "none"} → ${to?.license ?? "none"}`);
       if (from?.latestRelease?.tag !== to?.latestRelease?.tag) {
-        lines.push(`${id}: release ${from?.latestRelease?.tag ?? 'none'} → ${to?.latestRelease?.tag ?? 'none'}`);
+        lines.push(`${id}: release ${from?.latestRelease?.tag ?? "none"} → ${to?.latestRelease?.tag ?? "none"}`);
       }
       if (from?.commitCount !== to?.commitCount)
         lines.push(`${id}: ${from?.commitCount ?? 0} → ${to?.commitCount ?? 0} commits`);
@@ -115,7 +115,7 @@ export function describeChanges(previous: Snapshot | undefined, next: Snapshot):
       const headPart = head[0] === head[1] ? `still ${head[0]} for the head` : `${head[0]} → ${head[1]} for the head`;
       lines.push(`${id}: ${totalPart}, ${headPart}`);
     }
-    if (before.icon?.sha256 !== after.icon?.sha256) lines.push(`${id}: icon ${after.icon ? 'changed' : 'removed'}`);
+    if (before.icon?.sha256 !== after.icon?.sha256) lines.push(`${id}: icon ${after.icon ? "changed" : "removed"}`);
     lines.push(...lighthouseLines(id, before.lighthouse, after.lighthouse));
     // A change with no line of its own (lastCommit, a release date) still gets one.
     if (lines.length === emitted && stableJson(before) !== stableJson(after)) lines.push(`${id}: Facts updated`);
@@ -132,10 +132,10 @@ export function describeChanges(previous: Snapshot | undefined, next: Snapshot):
     const to = c.discussion?.comments ?? 0;
     if (from !== to)
       lines.push(
-        `contribution: ${c.upstream}#${c.number} discussion ${from} → ${to} ${to === 1 ? 'comment' : 'comments'}`,
+        `contribution: ${c.upstream}#${c.number} discussion ${from} → ${to} ${to === 1 ? "comment" : "comments"}`,
       );
   }
   if (lines.length === workLines && stableJson(previous.contributions) !== stableJson(next.contributions))
-    lines.push('contributions updated');
+    lines.push("contributions updated");
   return lines;
 }

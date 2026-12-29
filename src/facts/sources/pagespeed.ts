@@ -1,11 +1,11 @@
-const PSI_API = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
+const PSI_API = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 
 // Fact key → PageSpeed Insights category id, in the order the page lists them.
 const categories = {
-  performance: 'performance',
-  accessibility: 'accessibility',
-  bestPractices: 'best-practices',
-  seo: 'seo',
+  performance: "performance",
+  accessibility: "accessibility",
+  bestPractices: "best-practices",
+  seo: "seo",
 } as const;
 type Category = keyof typeof categories;
 
@@ -34,7 +34,7 @@ export type MeasureLighthouse = (site: string) => Promise<Measured>;
 // PageSpeed Insights answers a repeated request from its cache for a minute or more, and its cache key holds the
 // report's locale but not the utm parameters. One English locale per run makes every run a measurement of its own;
 // the scores do not depend on the locale.
-const locales = ['en-US', 'en-GB', 'en-AU', 'en-IN', 'en'] as const;
+const locales = ["en-US", "en-GB", "en-AU", "en-IN", "en"] as const;
 
 // Runs per site, one per locale; the pages say how many the scores were taken from.
 export const lighthouseRuns = locales.length;
@@ -44,10 +44,10 @@ export function pagespeedUrl(site: string, run = 0): string {
   const locale = locales[run];
   if (!locale) throw new Error(`Lighthouse: run ${run + 1} has no locale of its own; at most ${locales.length} runs`);
   const url = new URL(PSI_API);
-  url.searchParams.set('url', site);
-  url.searchParams.set('strategy', 'mobile');
-  url.searchParams.set('locale', locale);
-  for (const id of Object.values(categories)) url.searchParams.append('category', id);
+  url.searchParams.set("url", site);
+  url.searchParams.set("strategy", "mobile");
+  url.searchParams.set("locale", locale);
+  for (const id of Object.values(categories)) url.searchParams.append("category", id);
   return url.href;
 }
 
@@ -57,7 +57,7 @@ export function analysisUrl(site: string): string {
 }
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 
 /** The weighted audits of a category that scored under 1, or the category alone when the answer lists none. */
 function failingAudits(
@@ -65,13 +65,13 @@ function failingAudits(
   category: Record<string, unknown> | undefined,
   audits: Record<string, unknown> | undefined,
 ): string[] {
-  const refs = Array.isArray(category?.['auditRefs']) ? (category['auditRefs'] as unknown[]) : [];
+  const refs = Array.isArray(category?.["auditRefs"]) ? (category["auditRefs"] as unknown[]) : [];
   const failing = refs.flatMap((ref) => {
-    const audit = record(ref)?.['id'];
-    const weight = record(ref)?.['weight'];
-    if (typeof audit !== 'string' || typeof weight !== 'number' || weight <= 0) return [];
-    const score = record(audits?.[audit])?.['score'];
-    return typeof score === 'number' && score < 1 ? [`${id}: ${audit}`] : [];
+    const audit = record(ref)?.["id"];
+    const weight = record(ref)?.["weight"];
+    if (typeof audit !== "string" || typeof weight !== "number" || weight <= 0) return [];
+    const score = record(audits?.[audit])?.["score"];
+    return typeof score === "number" && score < 1 ? [`${id}: ${audit}`] : [];
   });
   return failing.length ? failing : [id];
 }
@@ -82,18 +82,18 @@ const evidenceLines = 5;
 /** What each failing audit found, as `audit: text (url)`: the details items with a description or an issue type. */
 function auditEvidence(shortfalls: readonly string[], audits: Record<string, unknown> | undefined): string[] {
   return shortfalls.flatMap((shortfall) => {
-    const audit = shortfall.split(': ')[1];
-    const items = audit ? record(record(audits?.[audit])?.['details'])?.['items'] : undefined;
+    const audit = shortfall.split(": ")[1];
+    const items = audit ? record(record(audits?.[audit])?.["details"])?.["items"] : undefined;
     if (!audit || !Array.isArray(items)) return [];
     return items.flatMap((item) => {
       const found = record(item);
-      const text = found?.['description'] ?? found?.['issueType'];
-      if (typeof text !== 'string' || !text.trim()) return [];
-      const subItems = record(found?.['subItems'])?.['items'];
+      const text = found?.["description"] ?? found?.["issueType"];
+      if (typeof text !== "string" || !text.trim()) return [];
+      const subItems = record(found?.["subItems"])?.["items"];
       const url =
-        record(found?.['sourceLocation'])?.['url'] ??
-        (Array.isArray(subItems) ? record(subItems[0])?.['url'] : undefined);
-      const line = `${audit}: ${text.replace(/\s+/g, ' ').trim()}${typeof url === 'string' && url ? ` (${url})` : ''}`;
+        record(found?.["sourceLocation"])?.["url"] ??
+        (Array.isArray(subItems) ? record(subItems[0])?.["url"] : undefined);
+      const line = `${audit}: ${text.replace(/\s+/g, " ").trim()}${typeof url === "string" && url ? ` (${url})` : ""}`;
       return [line.length > evidenceLength ? `${line.slice(0, evidenceLength)}…` : line];
     });
   });
@@ -105,34 +105,34 @@ function auditEvidence(shortfalls: readonly string[], audits: Record<string, unk
  * error status, which means the Work's site is wrong and must never publish the error page's scores.
  */
 export function toLighthouseRun(site: string, body: unknown): LighthouseRun | FailedRun {
-  const result = record(record(body)?.['lighthouseResult']);
+  const result = record(record(body)?.["lighthouseResult"]);
   if (!result) throw new Error(`${site}: PageSpeed Insights answered with no lighthouseResult`);
-  const runtimeError = record(result['runtimeError']);
-  if (runtimeError) return { failed: `Lighthouse ${String(runtimeError['code'])}` };
-  const final = result['finalDisplayedUrl'] ?? result['finalUrl'];
-  if (typeof final !== 'string') throw new Error(`${site}: PageSpeed Insights reported no final URL`);
+  const runtimeError = record(result["runtimeError"]);
+  if (runtimeError) return { failed: `Lighthouse ${String(runtimeError["code"])}` };
+  const final = result["finalDisplayedUrl"] ?? result["finalUrl"];
+  if (typeof final !== "string") throw new Error(`${site}: PageSpeed Insights reported no final URL`);
   if (new URL(final).href !== new URL(site).href) throw new Error(`${site}: PageSpeed Insights ended on ${final}`);
-  const formFactor = record(result['configSettings'])?.['formFactor'];
-  if (formFactor !== 'mobile') throw new Error(`${site}: PageSpeed Insights run is ${String(formFactor)}, not mobile`);
-  const fetchTime = result['fetchTime'];
-  if (typeof fetchTime !== 'string' || Number.isNaN(Date.parse(fetchTime)))
+  const formFactor = record(result["configSettings"])?.["formFactor"];
+  if (formFactor !== "mobile") throw new Error(`${site}: PageSpeed Insights run is ${String(formFactor)}, not mobile`);
+  const fetchTime = result["fetchTime"];
+  if (typeof fetchTime !== "string" || Number.isNaN(Date.parse(fetchTime)))
     throw new Error(`${site}: PageSpeed Insights gave no valid fetchTime`);
-  const audits = record(result['audits']);
-  const status = record(audits?.['http-status-code']);
+  const audits = record(result["audits"]);
+  const status = record(audits?.["http-status-code"]);
   if (!status) throw new Error(`${site}: PageSpeed Insights gave no http-status-code audit`);
-  if (status['score'] !== 1) {
+  if (status["score"] !== 1) {
     const code =
-      typeof status['displayValue'] === 'string' && status['displayValue'] ? status['displayValue'] : 'unknown';
+      typeof status["displayValue"] === "string" && status["displayValue"] ? status["displayValue"] : "unknown";
     throw new Error(`${site}: the page answered HTTP ${code}; check the Work's site`);
   }
-  const found = record(result['categories']);
+  const found = record(result["categories"]);
   const scores: Partial<Record<Category, number>> = {};
   const shortfalls: string[] = [];
   for (const [key, id] of Object.entries(categories) as [Category, string][]) {
     const category = record(found?.[id]);
-    const value = category?.['score'];
+    const value = category?.["score"];
     if (value === null || value === undefined) return { failed: `no ${id} score` };
-    if (typeof value !== 'number' || value < 0 || value > 1)
+    if (typeof value !== "number" || value < 0 || value > 1)
       throw new Error(`${site}: PageSpeed Insights gave no valid ${id} score`);
     scores[key] = Math.round(value * 100);
     if (scores[key] < 100) shortfalls.push(...failingAudits(id, category, audits));
@@ -154,7 +154,7 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floo
  * every run and still shows. measuredAt is the fetch time of the best run, the first on a tie.
  */
 export function combineRuns(runs: readonly LighthouseScores[]): LighthouseMeasurement {
-  if (runs.length === 0) throw new Error('Lighthouse: no runs to combine');
+  if (runs.length === 0) throw new Error("Lighthouse: no runs to combine");
   const best = runs.reduce((top, run) => (run.performance > top.performance ? run : top));
   return {
     performance: best.performance,
@@ -174,12 +174,12 @@ const detailLength = 200;
 function errorDetail(text: string, key: string): string {
   let message: unknown;
   try {
-    message = record(record(JSON.parse(text))?.['error'])?.['message'];
+    message = record(record(JSON.parse(text))?.["error"])?.["message"];
   } catch {
-    return '';
+    return "";
   }
-  if (typeof message !== 'string' || !message.trim()) return '';
-  const clean = message.replaceAll(key, '[key]').replace(/\s+/g, ' ').trim();
+  if (typeof message !== "string" || !message.trim()) return "";
+  const clean = message.replaceAll(key, "[key]").replace(/\s+/g, " ").trim();
   return `: ${clean.length > detailLength ? `${clean.slice(0, detailLength)}…` : clean}`;
 }
 
@@ -194,15 +194,15 @@ export function createPageSpeed(
   { runs = lighthouseRuns, timeoutMs = defaultTimeout } = {},
 ): MeasureLighthouse {
   const key = rawKey?.trim();
-  if (key && !validKey.test(key)) throw new Error('PSI_API_KEY contains invalid characters; check .env or the secret');
+  if (key && !validKey.test(key)) throw new Error("PSI_API_KEY contains invalid characters; check .env or the secret");
   return async (site) => {
-    if (!key) return { skipped: 'PSI_API_KEY is not set' };
+    if (!key) return { skipped: "PSI_API_KEY is not set" };
     const results: LighthouseRun[] = [];
     for (let run = 0; run < runs; run++) {
       let text: string;
       try {
         const response = await fetcher(pagespeedUrl(site, run), {
-          headers: { 'X-goog-api-key': key, 'User-Agent': 'cevdet.ch-fetch-facts' },
+          headers: { "X-goog-api-key": key, "User-Agent": "cevdet.ch-fetch-facts" },
           signal: AbortSignal.timeout(timeoutMs),
         });
         text = await response.text();
@@ -211,9 +211,9 @@ export function createPageSpeed(
         if (!response.ok)
           throw new Error(`${site}: PageSpeed Insights HTTP ${response.status}${errorDetail(text, key)}`);
       } catch (error) {
-        if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError'))
-          return { skipped: 'timed out' };
-        if (error instanceof TypeError) return { skipped: 'network error' };
+        if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError"))
+          return { skipped: "timed out" };
+        if (error instanceof TypeError) return { skipped: "network error" };
         throw error;
       }
       let body: unknown;
@@ -223,12 +223,12 @@ export function createPageSpeed(
         throw new Error(`${site}: PageSpeed Insights answer is not JSON`);
       }
       const result = toLighthouseRun(site, body);
-      if ('failed' in result) return { skipped: result.failed };
+      if ("failed" in result) return { skipped: result.failed };
       results.push(result);
     }
     // Two runs with one fetch time are one measurement answered twice from the cache, not two runs.
     if (new Set(results.map((result) => result.fetchTime)).size < results.length)
-      return { skipped: 'PageSpeed Insights answered a run from its cache' };
+      return { skipped: "PageSpeed Insights answered a run from its cache" };
     const facts = combineRuns(results);
     // The shortfalls of each category the Facts have under 100, with the share of runs each cost, so a one-off reads
     // differently from a steady failure.
@@ -239,16 +239,16 @@ export function createPageSpeed(
     for (const result of results)
       for (const shortfall of new Set(result.shortfalls)) counts.set(shortfall, (counts.get(shortfall) ?? 0) + 1);
     const shortfalls = [...counts]
-      .filter(([shortfall]) => under.includes(shortfall.split(':')[0]!))
+      .filter(([shortfall]) => under.includes(shortfall.split(":")[0]!))
       .map(([shortfall, count]) => `${shortfall} (${count} of ${results.length} runs)`);
     // What those audits found, once each across the runs, so a held site's report says what to fix.
     const failing = new Set(
       [...counts.keys()]
-        .filter((shortfall) => under.includes(shortfall.split(':')[0]!))
-        .map((shortfall) => shortfall.split(': ')[1]),
+        .filter((shortfall) => under.includes(shortfall.split(":")[0]!))
+        .map((shortfall) => shortfall.split(": ")[1]),
     );
     const evidence = [...new Set(results.flatMap((result) => result.evidence ?? []))]
-      .filter((line) => failing.has(line.split(': ')[0]))
+      .filter((line) => failing.has(line.split(": ")[0]))
       .slice(0, evidenceLines);
     return { facts, ...(shortfalls.length ? { shortfalls } : {}), ...(evidence.length ? { evidence } : {}) };
   };

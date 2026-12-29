@@ -4,7 +4,9 @@
       "startServerCommand": "bunx astro preview --host 127.0.0.1 --port 4390",
       "startServerReadyPattern": "127.0.0.1:4390",
       "settings": {
-        "preset": "desktop", "ignoreStatusCode": true, "disableFullPageScreenshot": true,
+        "preset": "desktop",
+        "ignoreStatusCode": true,
+        "disableFullPageScreenshot": true,
         "onlyCategories": ["performance", "accessibility", "best-practices", "seo"]
       },
       "numberOfRuns": 3

@@ -1,6 +1,6 @@
-import type { ContributionOverrides } from '../schemas/contributions.ts';
-import type { PackageRef } from '../schemas/work.ts';
-import type { Client } from './client.ts';
+import type { ContributionOverrides } from "../schemas/contributions.ts";
+import type { PackageRef } from "../schemas/work.ts";
+import type { Client } from "./client.ts";
 import {
   shownLighthouse,
   type Contribution,
@@ -8,8 +8,8 @@ import {
   type RepoFacts,
   type Snapshot,
   type WorkFacts,
-} from './schema.ts';
-import { lighthouseLabels } from './snapshot.ts';
+} from "./schema.ts";
+import { lighthouseLabels } from "./snapshot.ts";
 import {
   contributionsQuery,
   countDiscussion,
@@ -28,10 +28,10 @@ import {
   type GhRepo,
   type GhSearch,
   type GhTree,
-} from './sources/github.ts';
-import { checkSvg, sha256 } from './sources/icons.ts';
-import type { LighthouseMeasurement, MeasureLighthouse } from './sources/pagespeed.ts';
-import { toAurFacts, toNpmFacts, type AurInfo, type NpmDoc } from './sources/registries.ts';
+} from "./sources/github.ts";
+import { checkSvg, sha256 } from "./sources/icons.ts";
+import type { LighthouseMeasurement, MeasureLighthouse } from "./sources/pagespeed.ts";
+import { toAurFacts, toNpmFacts, type AurInfo, type NpmDoc } from "./sources/registries.ts";
 
 export interface WorkSource {
   id: string;
@@ -65,11 +65,11 @@ async function required<T>(client: Client, url: string): Promise<{ data: T; head
 interface RepoResult {
   facts: RepoFacts;
   pkgbuilds?: string[];
-  rules?: WorkFacts['rules'];
+  rules?: WorkFacts["rules"];
 }
 
 /** Reads each rule file's blob, a few at a time, at the given ref, and counts the rules and the head-scoped ones. */
-async function ruleCounts(client: Client, repo: string, ref: string): Promise<NonNullable<WorkFacts['rules']>> {
+async function ruleCounts(client: Client, repo: string, ref: string): Promise<NonNullable<WorkFacts["rules"]>> {
   const files = toRuleFiles(
     (await required<GhTree>(client, `${GITHUB_API}/repos/${repo}/git/trees/${ref}?recursive=1`)).data,
   );
@@ -80,9 +80,9 @@ async function ruleCounts(client: Client, repo: string, ref: string): Promise<No
       ...(await Promise.all(
         files.slice(i, i + 8).map(async (file) => {
           const { data } = await required<GhBlob>(client, `${GITHUB_API}/repos/${repo}/git/blobs/${file.sha}`);
-          if (data.encoding !== 'base64')
+          if (data.encoding !== "base64")
             throw new Error(`${repo}/${file.path}: unexpected blob encoding ${data.encoding}`);
-          return Buffer.from(data.content, 'base64').toString('utf8');
+          return Buffer.from(data.content, "base64").toString("utf8");
         }),
       )),
     );
@@ -109,7 +109,7 @@ async function repoFacts(
   const first = await required<GhCommit[]>(client, commits);
   const newest = first.data[0];
   if (!newest) throw new Error(`${source.repo}: no commits`);
-  const count = lastPage(first.headers.get('link')) ?? first.data.length;
+  const count = lastPage(first.headers.get("link")) ?? first.data.length;
   const oldest = count > 1 ? (await required<GhCommit[]>(client, `${commits}&page=${count}`)).data[0]! : newest;
   const release = (await client.json<GhRelease>(`${GITHUB_API}/repos/${source.repo}/releases/latest`))?.data ?? null;
   const facts = toRepoFacts({ repo, newest, oldest, commitCount: count, release });
@@ -138,8 +138,8 @@ async function repoFacts(
 }
 
 async function packageFacts(client: Client, pkg: PackageRef) {
-  if (pkg.registry === 'npm') {
-    const doc = await client.json<NpmDoc>(`https://registry.npmjs.org/${pkg.name.replace('/', '%2F')}`);
+  if (pkg.registry === "npm") {
+    const doc = await client.json<NpmDoc>(`https://registry.npmjs.org/${pkg.name.replace("/", "%2F")}`);
     return toNpmFacts(pkg.name, doc?.data ?? null);
   }
   const info = await required<AurInfo>(
@@ -181,7 +181,7 @@ async function contributions(client: Client, highlights: ReadonlySet<string>): P
   for (let page = 1; ; page++) {
     const url = `${GITHUB_API}/search/issues?q=${encodeURIComponent(contributionsQuery)}&per_page=100&page=${page}`;
     const { data } = await required<GhSearch>(client, url);
-    if (data.total_count > 1000) throw new Error('More than 1000 Contributions; search cannot list them all.');
+    if (data.total_count > 1000) throw new Error("More than 1000 Contributions; search cannot list them all.");
     found.push(...data.items.map(toContribution));
     if (data.items.length < 100) break;
   }
@@ -222,7 +222,7 @@ function toShown(measured: LighthouseMeasurement, site: string): LighthouseFacts
  * is measured afresh, and never shows the old site's scores.
  */
 async function lighthouseFacts(sources: readonly (WorkSource & { site: string })[], options: CollectOptions) {
-  const found = new Map<string, NonNullable<WorkFacts['lighthouse']>>();
+  const found = new Map<string, NonNullable<WorkFacts["lighthouse"]>>();
   const reports: string[] = [];
   const { lighthouse: measure, warn = console.warn } = options;
   const results = await inPool(sources, lighthouseConcurrency, async (source) =>
@@ -234,12 +234,12 @@ async function lighthouseFacts(sources: readonly (WorkSource & { site: string })
     const last = moved ? undefined : previous?.lighthouse;
     const shown = moved ? undefined : shownLighthouse(previous);
     const kept = shown
-      ? 'keeping the last scores'
+      ? "keeping the last scores"
       : moved
-        ? 'the last scores were measured on another site, so none are kept'
-        : 'no earlier scores to keep';
+        ? "the last scores were measured on another site, so none are kept"
+        : "no earlier scores to keep";
     const result = results[index];
-    if (result && 'facts' in result) {
+    if (result && "facts" in result) {
       const { facts } = result;
       const passed = toShown(facts, source.site);
       found.set(source.id, shown ?? passed ?? { held: true, site: source.site });
@@ -247,9 +247,9 @@ async function lighthouseFacts(sources: readonly (WorkSource & { site: string })
       const under = lighthouseLabels
         .filter(([key]) => facts[key] < 100)
         .map(([key, label]) => `${label} ${facts[key]}`)
-        .join(', ');
+        .join(", ");
       reports.push(
-        `${source.id}: Lighthouse measured ${under} on ${source.site}, so it is not published; ${kept}. Failing audits: ${result.shortfalls?.join(', ') || 'none listed'}${result.evidence?.length ? `. Found: ${result.evidence.join('; ')}` : ''}`,
+        `${source.id}: Lighthouse measured ${under} on ${source.site}, so it is not published; ${kept}. Failing audits: ${result.shortfalls?.join(", ") || "none listed"}${result.evidence?.length ? `. Found: ${result.evidence.join("; ")}` : ""}`,
       );
       return;
     }
@@ -265,7 +265,7 @@ export async function collectFacts(
   options: CollectOptions = {},
 ): Promise<Collected> {
   const works: Record<string, WorkFacts> = {};
-  const icons: Collected['icons'] = [];
+  const icons: Collected["icons"] = [];
   for (const source of sources) {
     if (!source.repo && !source.site && source.packages.length === 0) continue;
     const facts: WorkFacts = { packages: [] };
@@ -281,12 +281,12 @@ export async function collectFacts(
     }
     for (const pkg of source.packages) facts.packages.push(await packageFacts(client, pkg));
     if (source.site) {
-      const icon = await client.text(new URL('icon.svg', source.site).href);
+      const icon = await client.text(new URL("icon.svg", source.site).href);
       if (icon) {
-        if (!icon.contentType.startsWith('image/svg+xml'))
+        if (!icon.contentType.startsWith("image/svg+xml"))
           throw new Error(`${source.id}: /icon.svg is ${icon.contentType}, not image/svg+xml`);
         const problems = checkSvg(icon.body);
-        if (problems.length) throw new Error(`${source.id}: /icon.svg rejected: ${problems.join(', ')}`);
+        if (problems.length) throw new Error(`${source.id}: /icon.svg rejected: ${problems.join(", ")}`);
         icons.push({ workId: source.id, svg: icon.body });
         facts.icon = { file: `icons/${source.id}.svg`, sha256: await sha256(icon.body) };
       } else {

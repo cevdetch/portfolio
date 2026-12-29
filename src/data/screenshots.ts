@@ -12,7 +12,7 @@ export const screenshotDevices = {
   phone: { width: 390, height: 844, mobile: true, widths: [390, 585, 780] },
 } as const;
 export type ScreenshotDevice = keyof typeof screenshotDevices;
-export const screenshotSchemes = ['light', 'dark'] as const;
+export const screenshotSchemes = ["light", "dark"] as const;
 export type ScreenshotScheme = (typeof screenshotSchemes)[number];
 /** Device pixel ratio of every capture. */
 export const screenshotScale = 2;
@@ -34,9 +34,9 @@ export function findScreenshots<T>(
   for (const device of Object.keys(screenshotDevices) as ScreenshotDevice[]) {
     const master = (scheme: ScreenshotScheme) =>
       modules[`/src/assets/screenshots/${slug}/${device}-${scheme}.webp`]?.default;
-    const light = master('light');
+    const light = master("light");
     if (light === undefined) continue;
-    const dark = master('dark');
+    const dark = master("dark");
     found[device] = dark === undefined ? { light } : { light, dark };
   }
   return found;
@@ -50,5 +50,5 @@ export function previewHeading(title: string): string {
 /** The one line of alt text a device's screenshot needs: no per-Work field to keep in sync. A device shown in both
  *  schemes names the scheme, so the two images differ. */
 export function screenshotAlt(title: string, device: ScreenshotDevice, scheme?: ScreenshotScheme): string {
-  return `${previewHeading(title)} on a ${device}${scheme ? `, ${scheme} scheme` : ''}`;
+  return `${previewHeading(title)} on a ${device}${scheme ? `, ${scheme} scheme` : ""}`;
 }

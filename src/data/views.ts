@@ -5,23 +5,23 @@ import {
   type PackageFacts,
   type Snapshot,
   type WorkFacts,
-} from '../facts/schema.ts';
-import { analysisUrl, lighthouseRuns } from '../facts/sources/pagespeed.ts';
-import type { Profile } from '../schemas/profile.ts';
-import { techCategories, type Tech, type TechCategory } from '../schemas/tech.ts';
-import type { UsesSection } from '../schemas/uses.ts';
-import type { Metric, Work } from '../schemas/work.ts';
-import type { ShippedPulls } from './contributions.ts';
-import type { WorkEntry } from './validate.ts';
+} from "../facts/schema.ts";
+import { analysisUrl, lighthouseRuns } from "../facts/sources/pagespeed.ts";
+import type { Profile } from "../schemas/profile.ts";
+import { techCategories, type Tech, type TechCategory } from "../schemas/tech.ts";
+import type { UsesSection } from "../schemas/uses.ts";
+import type { Metric, Work } from "../schemas/work.ts";
+import type { ShippedPulls } from "./contributions.ts";
+import type { WorkEntry } from "./validate.ts";
 
 export function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Splits text on the whole-word occurrences of any title, for linking Work names that appear in prose. */
 export function splitOnTitles(text: string, titles: readonly string[]): string[] {
   if (titles.length === 0) return [text];
-  return text.split(new RegExp(`\\b(${titles.map(escapeRegExp).join('|')})\\b`));
+  return text.split(new RegExp(`\\b(${titles.map(escapeRegExp).join("|")})\\b`));
 }
 
 /** Entries in the order of their ids in the source file; `getCollection` returns them sorted by id. */
@@ -103,7 +103,7 @@ export interface WorkFactsView {
 export function workFactsView(
   id: string,
   snapshot: Snapshot,
-  work?: Partial<Pick<Work, 'repo' | 'source' | 'site'>>,
+  work?: Partial<Pick<Work, "repo" | "source" | "site">>,
 ): WorkFactsView {
   const facts = snapshot.works[id];
   const repo = publicRepo(facts);
@@ -118,22 +118,22 @@ export function workFactsView(
     ...(facts?.icon ? { icon: facts.icon.file } : {}),
     ...(work?.repo && repo ? { repoUrl: `https://github.com/${work.repo}` } : {}),
     // Either the Story names the source private outright, or the Snapshot found a once-public repo now 404ing.
-    ...(work?.source === 'private' || facts?.repo?.private ? { sourcePrivate: true as const } : {}),
+    ...(work?.source === "private" || facts?.repo?.private ? { sourcePrivate: true as const } : {}),
     ...(work?.site && lighthouse ? { lighthouse: { ...lighthouse, analysisUrl: analysisUrl(work.site) } } : {}),
   };
 }
 
 export interface CvLineWork {
-  kind?: Work['kind'];
+  kind?: Work["kind"];
   facts: WorkFacts | undefined;
 }
 
-const pluralKinds: Partial<Record<Work['kind'], string>> = {
-  app: 'apps',
-  site: 'sites',
-  package: 'packages',
-  template: 'templates',
-  tool: 'tools',
+const pluralKinds: Partial<Record<Work["kind"], string>> = {
+  app: "apps",
+  site: "sites",
+  package: "packages",
+  template: "templates",
+  tool: "tools",
 };
 
 /**
@@ -142,17 +142,17 @@ const pluralKinds: Partial<Record<Work['kind'], string>> = {
  * 100s: a held site or a Work never measured leaves the clause out. The scores are the home page's alone, and a template's site is its demo, so the clause says so.
  */
 function perfectLighthouse(group: readonly CvLineWork[]): string {
-  if (group.length === 0 || !group.every((work) => shownLighthouse(work.facts))) return '';
+  if (group.length === 0 || !group.every((work) => shownLighthouse(work.facts))) return "";
   const kinds = new Set(group.map((work) => work.kind));
   const [kind] = kinds;
-  const noun = kinds.size === 1 && kind ? (pluralKinds[kind] ?? 'projects') : 'projects';
-  const page = kinds.size === 1 && kind === 'template' ? 'demo home page' : 'home page';
+  const noun = kinds.size === 1 && kind ? (pluralKinds[kind] ?? "projects") : "projects";
+  const page = kinds.size === 1 && kind === "template" ? "demo home page" : "home page";
   const subject =
-    group.length === 1 ? `its ${page}` : `${group.length === 2 ? 'both' : `all ${group.length}`} ${noun}' ${page}s`;
+    group.length === 1 ? `its ${page}` : `${group.length === 2 ? "both" : `all ${group.length}`} ${noun}' ${page}s`;
   return `, ${subject} scoring 100 in all four mobile Lighthouse categories`;
 }
 
-const count = new Intl.NumberFormat('en');
+const count = new Intl.NumberFormat("en");
 
 // Tokens a cvLine may hold, each filled from the Work's Facts or, for a clause about the whole entry, from the Facts
 // of every Work in its CV entry. undefined means the Fact is missing.
@@ -160,9 +160,9 @@ const cvLineTokens = new Map<
   string,
   (facts: WorkFacts | undefined, group: readonly CvLineWork[]) => string | undefined
 >([
-  ['pkgbuilds', (facts) => (facts?.pkgbuilds === undefined ? undefined : count.format(facts.pkgbuilds.length))],
-  ['rules', (facts) => (facts?.rules === undefined ? undefined : count.format(facts.rules.total))],
-  ['lighthouse', (_, group) => perfectLighthouse(group)],
+  ["pkgbuilds", (facts) => (facts?.pkgbuilds === undefined ? undefined : count.format(facts.pkgbuilds.length))],
+  ["rules", (facts) => (facts?.rules === undefined ? undefined : count.format(facts.rules.total))],
+  ["lighthouse", (_, group) => perfectLighthouse(group)],
 ]);
 
 /**
@@ -208,7 +208,7 @@ export interface HomeMetric {
 }
 
 /** The home page's numbers strip, resolved from profile.homeMetrics; validatePortfolio guarantees every pin resolves. */
-export function homeMetrics(pins: Profile['homeMetrics'], works: readonly WorkEntry[]): HomeMetric[] {
+export function homeMetrics(pins: Profile["homeMetrics"], works: readonly WorkEntry[]): HomeMetric[] {
   return pins.map((pin) => {
     const work = works.find((entry) => entry.id === pin.work)!;
     const metric = work.data.metrics.find((entry) => entry.label === pin.label)!;
@@ -229,7 +229,7 @@ export function metricDisplay(metric: Metric): MetricDisplay {
 }
 
 export interface HomeNumber extends MetricDisplay {
-  source: Metric['source'];
+  source: Metric["source"];
   measuredAt?: string;
 }
 
@@ -261,7 +261,7 @@ export function lighthouseNumber(works: readonly WorkEntry[], snapshot: Snapshot
   return {
     value: String(first.performance),
     label,
-    source: { label: 'PageSpeed Insights', url: analysisUrl(first.site) },
+    source: { label: "PageSpeed Insights", url: analysisUrl(first.site) },
     measuredAt: shown.map((item) => item.measuredAt).sort((a, b) => Date.parse(a) - Date.parse(b))[0]!,
   };
 }
@@ -269,8 +269,8 @@ export function lighthouseNumber(works: readonly WorkEntry[], snapshot: Snapshot
 /** Orders dotted release versions numerically, so 0.10.0 sorts above 0.9.0; a pre-release tag sorts below its release. */
 function compareVersions(a: string, b: string): number {
   const parse = (version: string) => {
-    const [core = '', pre] = version.replace(/^v/, '').split('-', 2);
-    return { parts: core.split('.').map(Number), pre };
+    const [core = "", pre] = version.replace(/^v/, "").split("-", 2);
+    return { parts: core.split(".").map(Number), pre };
   };
   const left = parse(a);
   const right = parse(b);
@@ -285,10 +285,10 @@ function compareVersions(a: string, b: string): number {
 }
 
 type Release = {
-  kind: 'release';
+  kind: "release";
   at: string;
   work: WorkEntry;
-  registry: PackageFacts['registry'];
+  registry: PackageFacts["registry"];
   package: string;
   version: string;
   url: string;
@@ -300,7 +300,7 @@ type Release = {
  * tie, the package named after the Work, else the newer release.
  */
 export function recentlyShipped(
-  works: readonly (WorkEntry & { facts: Pick<WorkFactsView, 'packages'> })[],
+  works: readonly (WorkEntry & { facts: Pick<WorkFactsView, "packages"> })[],
   shipped: readonly ShippedPulls[],
   limit: number,
 ): (Release | ShippedPulls)[] {
@@ -309,7 +309,7 @@ export function recentlyShipped(
     for (const pkg of work.facts.packages) {
       if (!pkg.published) continue;
       const item = {
-        kind: 'release' as const,
+        kind: "release" as const,
         at: pkg.releasedAt,
         work,
         registry: pkg.registry,

@@ -38,7 +38,7 @@ skills:
       - techs: [llm-integration]
   - label: Platforms
     items:
-      - { techs: [debian, arch-linux], display: 'Linux (Debian, Arch)' }
+      - { techs: [debian, arch-linux], display: "Linux (Debian, Arch)" }
       - { techs: [cloudflare-pages, cloudflare-workers], display: Cloudflare Pages and Workers }
       - techs: [netlify]
       - techs: [vercel]

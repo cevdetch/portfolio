@@ -1,5 +1,5 @@
-import { z } from 'astro/zod';
-import { id, isoDate, line } from './common.ts';
+import { z } from "astro/zod";
+import { id, isoDate, line } from "./common.ts";
 
 // Schema only: Notes and Now are not published at launch.
 export const noteSchema = z.strictObject({

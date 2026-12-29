@@ -1,21 +1,21 @@
-import { fullName, pageTitle } from '../data/profile.ts';
-import type { ResolvedWork } from '../data/resolve.ts';
-import type { WorkEntry } from '../data/validate.ts';
-import type { Profile } from '../schemas/profile.ts';
-import { techCategories, type Tech } from '../schemas/tech.ts';
-import * as shared from './structured-data.ts';
+import { fullName, pageTitle } from "../data/profile.ts";
+import type { ResolvedWork } from "../data/resolve.ts";
+import type { WorkEntry } from "../data/validate.ts";
+import type { Profile } from "../schemas/profile.ts";
+import { techCategories, type Tech } from "../schemas/tech.ts";
+import * as shared from "./structured-data.ts";
 
 // The nodes cevdet.ch emits, built on the shared module every cevdet.ch site copies. The person's name, alternate
 // names, url and profiles come from its identity; a unit test keeps profile.yaml, which the visible pages and the
 // CV print, in agreement with it.
 
-export { graph, serializeJsonLd } from './structured-data.ts';
+export { graph, serializeJsonLd } from "./structured-data.ts";
 
 const site = shared.identity.url;
 // Fixed identifiers. The person is shared.identity.id (#person), which One (one.cevdet.ch)
 // and every other cevdet.ch site reference.
-export const WEBSITE_ID = shared.nodeId(site, 'website');
-export const PROFILE_ID = shared.nodeId(site, 'profile');
+export const WEBSITE_ID = shared.nodeId(site, "website");
+export const PROFILE_ID = shared.nodeId(site, "profile");
 
 const workPage = (work: WorkEntry) => new URL(`work/${work.id}/`, site).href;
 
@@ -31,7 +31,7 @@ export function personNode(profile: Profile, techs: readonly Tech[], portrait?: 
 }
 
 export function websiteNode(profile: Profile) {
-  return shared.websiteNode({ url: site, name: fullName(profile), alternateName: 'cevdet.ch', inLanguage: 'en' });
+  return shared.websiteNode({ url: site, name: fullName(profile), alternateName: "cevdet.ch", inLanguage: "en" });
 }
 
 export function profilePageNode(profile: Profile) {
@@ -42,13 +42,13 @@ export function profilePageNode(profile: Profile) {
 export function workNode(work: ResolvedWork) {
   const page = workPage(work);
   // A site is described by its own WebSite node, under the @id its home page gives it, so the two merge.
-  if (work.data.kind === 'site' && work.data.site) {
+  if (work.data.kind === "site" && work.data.site) {
     return {
       ...shared.websiteNode({ url: work.data.site, name: work.data.title, description: work.data.summary }),
       mainEntityOfPage: page,
     };
   }
-  const languages = work.techs.filter((tech) => tech.category === 'language').map((tech) => tech.label);
+  const languages = work.techs.filter((tech) => tech.category === "language").map((tech) => tech.label);
   return shared.softwareSourceCodeNode({
     url: page,
     name: work.data.title,
@@ -65,8 +65,8 @@ export function workNode(work: ResolvedWork) {
 /** The visible trail on a Work page, Home › Work › the Work; the BreadcrumbList follows the same crumbs. */
 export function workCrumbs(work: WorkEntry): { name: string; path: string }[] {
   return [
-    { name: 'Home', path: '/' },
-    { name: 'Work', path: '/work/' },
+    { name: "Home", path: "/" },
+    { name: "Work", path: "/work/" },
     { name: work.data.title, path: `/work/${work.id}/` },
   ];
 }

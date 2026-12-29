@@ -1,8 +1,8 @@
-import type { Snapshot } from '../facts/schema.ts';
-import { techCategories, type Tech } from '../schemas/tech.ts';
-import { buildContributions, type Contributions } from './contributions.ts';
-import type { Portfolio, WorkEntry } from './validate.ts';
-import { workFactsView, type WorkFactsView } from './views.ts';
+import type { Snapshot } from "../facts/schema.ts";
+import { techCategories, type Tech } from "../schemas/tech.ts";
+import { buildContributions, type Contributions } from "./contributions.ts";
+import type { Portfolio, WorkEntry } from "./validate.ts";
+import { workFactsView, type WorkFactsView } from "./views.ts";
 
 /** A Tech with the one rule for linking it: a skill to its row on /skills/, anything else to its own site. */
 interface ResolvedTech extends Tech {
@@ -15,7 +15,7 @@ export interface ResolvedWork extends WorkEntry {
   techs: readonly ResolvedTech[];
 }
 
-export interface LoadedPortfolio extends Omit<Portfolio, 'techs' | 'works' | 'contributions'> {
+export interface LoadedPortfolio extends Omit<Portfolio, "techs" | "works" | "contributions"> {
   techs: readonly ResolvedTech[];
   works: readonly ResolvedWork[];
   contributions: Contributions;
@@ -40,7 +40,7 @@ export function resolvePortfolio(portfolio: Portfolio, facts: Snapshot): LoadedP
     ...tech,
     href: techCategories[tech.category].skills ? `/skills/#${tech.id}` : tech.url,
   }));
-  const tech = lookup('Tech', techs);
+  const tech = lookup("Tech", techs);
   const works = portfolio.works.map((work) => ({
     ...work,
     facts: workFactsView(work.id, facts, work.data),
@@ -52,5 +52,5 @@ export function resolvePortfolio(portfolio: Portfolio, facts: Snapshot): LoadedP
     portfolio.profile.handle,
     facts.refreshedAt,
   );
-  return { ...portfolio, techs, works, contributions, facts, tech, work: lookup('Work', works) };
+  return { ...portfolio, techs, works, contributions, facts, tech, work: lookup("Work", works) };
 }

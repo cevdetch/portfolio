@@ -1,4 +1,4 @@
-import { GITHUB_API } from './sources/github.ts';
+import { GITHUB_API } from "./sources/github.ts";
 
 export interface Client {
   json<T>(url: string): Promise<{ data: T; headers: Headers } | null>;
@@ -10,10 +10,10 @@ export function createClient(token: string | undefined, fetcher: typeof fetch = 
   async function get(url: string): Promise<Response | null> {
     // Exact origin: a prefix match would also accept https://api.github.com.example.test.
     const github = new URL(url).origin === new URL(GITHUB_API).origin;
-    const headers: Record<string, string> = { 'User-Agent': 'cevdet.ch-fetch-facts' };
-    if (github) headers['Accept'] = 'application/vnd.github+json';
-    if (github && token) headers['Authorization'] = `Bearer ${token}`;
-    const redirect = github ? 'manual' : 'follow';
+    const headers: Record<string, string> = { "User-Agent": "cevdet.ch-fetch-facts" };
+    if (github) headers["Accept"] = "application/vnd.github+json";
+    if (github && token) headers["Authorization"] = `Bearer ${token}`;
+    const redirect = github ? "manual" : "follow";
     let currentUrl = url;
     let hops = 0;
     const maxHops = 5;
@@ -22,7 +22,7 @@ export function createClient(token: string | undefined, fetcher: typeof fetch = 
       if (response.status === 404) return null;
       if (response.status >= 300 && response.status < 400) {
         if (!github) throw new Error(`Unexpected redirect for non-GitHub URL ${currentUrl}`);
-        const location = response.headers.get('location');
+        const location = response.headers.get("location");
         if (!location) throw new Error(`${currentUrl}: HTTP ${response.status} without Location header`);
         const nextUrl = new URL(location, currentUrl).href;
         const nextOrigin = new URL(nextUrl).origin;
@@ -45,7 +45,7 @@ export function createClient(token: string | undefined, fetcher: typeof fetch = 
     },
     async text(url: string) {
       const response = await get(url);
-      return response && { body: await response.text(), contentType: response.headers.get('content-type') ?? '' };
+      return response && { body: await response.text(), contentType: response.headers.get("content-type") ?? "" };
     },
   };
 }

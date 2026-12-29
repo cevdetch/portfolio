@@ -1,9 +1,9 @@
-import type { AstroConfig, AstroIntegration, IntegrationResolvedRoute } from 'astro';
-import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
-import { sep } from 'node:path';
-import { getGeneratedImageUrl, validateSiteOrigin } from '../lib/seo.ts';
-import type { SocialRenderInput, SocialRenderer } from '../lib/social-renderer.ts';
-import { parseDocument, removeMarkerSpans } from './documents.ts';
+import type { AstroConfig, AstroIntegration, IntegrationResolvedRoute } from "astro";
+import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { sep } from "node:path";
+import { getGeneratedImageUrl, validateSiteOrigin } from "../lib/seo.ts";
+import type { SocialRenderInput, SocialRenderer } from "../lib/social-renderer.ts";
+import { parseDocument, removeMarkerSpans } from "./documents.ts";
 
 export interface SocialJob extends SocialRenderInput {
   file: URL;
@@ -24,7 +24,7 @@ async function stat(file: URL) {
   try {
     return await lstat(file);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw error;
   }
 }
@@ -37,12 +37,12 @@ async function pageIO<T>(pageUrl: string, phase: string, action: () => Promise<T
 }
 
 export async function verifyWrittenPng(file: URL, pageUrl: string): Promise<void> {
-  await pageIO(pageUrl, 'saved PNG verification', async () => {
+  await pageIO(pageUrl, "saved PNG verification", async () => {
     const bytes = await readFile(file);
-    const { default: sharp } = await import('sharp');
-    if ((await sharp(bytes).metadata()).format !== 'png') throw new Error('Expected PNG format.');
+    const { default: sharp } = await import("sharp");
+    if ((await sharp(bytes).metadata()).format !== "png") throw new Error("Expected PNG format.");
     const { info } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true });
-    if (info.width !== 1200 || info.height !== 630) throw new Error('Expected a decoded 1200x630 PNG.');
+    if (info.width !== 1200 || info.height !== 630) throw new Error("Expected a decoded 1200x630 PNG.");
   });
 }
 
@@ -52,10 +52,10 @@ export async function runSocialJobs(
 ): Promise<SocialRunResult> {
   if (options.jobs.length === 0) return { rendered: 0, rendererLoads: 0 };
   const { dir, site, base, jobs } = options;
-  const directory = new URL('_social/', dir);
-  const existing = await stat(new URL('_social', dir));
+  const directory = new URL("_social/", dir);
+  const existing = await stat(new URL("_social", dir));
   if (existing && (!existing.isDirectory() || existing.isSymbolicLink()))
-    throw new Error('Reserved _social directory is occupied.');
+    throw new Error("Reserved _social directory is occupied.");
   const realRoot = `${await realpath(dir)}${sep}`;
   const files = new Set<string>(),
     images = new Set<string>();
@@ -69,7 +69,7 @@ export async function runSocialJobs(
       page.hash ||
       !job.file.href.startsWith(dir.href) ||
       !actualFile.startsWith(realRoot) ||
-      !job.file.pathname.endsWith('.html') ||
+      !job.file.pathname.endsWith(".html") ||
       job.imageUrl !== expected ||
       files.has(job.file.href) ||
       images.has(job.imageUrl)
@@ -81,7 +81,7 @@ export async function runSocialJobs(
   }
   const renderer = await pageIO(
     jobs[0]!.pageUrl,
-    'font/renderer initialization; use a manual image or image=false',
+    "font/renderer initialization; use a manual image or image=false",
     loadRenderer,
   );
   await mkdir(directory, { recursive: true });
@@ -93,7 +93,7 @@ export async function runSocialJobs(
     while (!failed && next < jobs.length) {
       const job = jobs[next++]!;
       try {
-        const html = await pageIO(job.pageUrl, 'HTML read', () => readFile(job.file, 'utf8'));
+        const html = await pageIO(job.pageUrl, "HTML read", () => readFile(job.file, "utf8"));
         const parsed = parseDocument(html);
         if (
           !parsed.socialMarkerSpan ||
@@ -104,10 +104,10 @@ export async function runSocialJobs(
           throw new Error(`${job.pageUrl}: title card marker or metadata disagrees with the job.`);
         }
         const bytes = await renderer.render(job);
-        const image = new URL(new URL(job.imageUrl).pathname.split('/').at(-1)!, directory);
-        await pageIO(job.pageUrl, 'PNG write', () => writeFile(image, bytes, { flag: 'wx' }));
+        const image = new URL(new URL(job.imageUrl).pathname.split("/").at(-1)!, directory);
+        await pageIO(job.pageUrl, "PNG write", () => writeFile(image, bytes, { flag: "wx" }));
         await verifyWrittenPng(image, job.pageUrl);
-        await pageIO(job.pageUrl, 'marker cleanup', () =>
+        await pageIO(job.pageUrl, "marker cleanup", () =>
           writeFile(job.file, removeMarkerSpans(html, [parsed.socialMarkerSpan!])),
         );
         rendered++;
@@ -129,33 +129,33 @@ export function socialImages(): AstroIntegration {
   let config: AstroConfig;
   let routes: IntegrationResolvedRoute[] = [];
   return {
-    name: 'starter:social-images',
+    name: "starter:social-images",
     hooks: {
-      'astro:config:done': ({ config: resolved }) => {
+      "astro:config:done": ({ config: resolved }) => {
         config = resolved;
       },
-      'astro:routes:resolved': ({ routes: resolved }) => {
+      "astro:routes:resolved": ({ routes: resolved }) => {
         routes = resolved;
       },
-      'astro:build:done': async ({ assets, pages, dir }) => {
+      "astro:build:done": async ({ assets, pages, dir }) => {
         const origin = validateSiteOrigin(config.site, true)!;
-        const base = config.base.endsWith('/') ? config.base : `${config.base}/`;
+        const base = config.base.endsWith("/") ? config.base : `${config.base}/`;
         const namespace = `${base}_social/`;
         const conflict = (where: string) =>
           new Error(
             `Reserved title card namespace ${namespace} is occupied: ${where}. Move consumer assets/routes/manual images or remove the social-images integration.`,
           );
-        if ((await stat(new URL('_social', config.publicDir))) || (await stat(new URL('_social', dir))))
-          throw conflict('_social');
-        if (routes.some((route) => route.pathname && `${route.pathname.replace(/\/$/, '')}/`.startsWith('/_social/')))
-          throw conflict('route');
+        if ((await stat(new URL("_social", config.publicDir))) || (await stat(new URL("_social", dir))))
+          throw conflict("_social");
+        if (routes.some((route) => route.pathname && `${route.pathname.replace(/\/$/, "")}/`.startsWith("/_social/")))
+          throw conflict("route");
         const routesByPattern = new Map(routes.map((route) => [route.pattern, route]));
         const matches = new Map<string, string[]>();
         for (const page of pages) {
-          const path = page.pathname.replace(/^\/|\/$/g, '');
+          const path = page.pathname.replace(/^\/|\/$/g, "");
           const candidates = new Set([
-            path ? `${path}/index.html` : 'index.html',
-            path ? `${path}.html` : 'index.html',
+            path ? `${path}/index.html` : "index.html",
+            path ? `${path}.html` : "index.html",
           ]);
           for (const candidate of candidates) {
             const href = new URL(encodeURI(candidate), dir).href;
@@ -164,14 +164,14 @@ export function socialImages(): AstroIntegration {
             matches.set(href, found);
           }
         }
-        const { siteConfig } = await import('../config.ts');
+        const { siteConfig } = await import("../config.ts");
         const jobs: SocialJob[] = [];
         const files = new Set<string>(),
           identities = new Set<string>();
         for (const [pattern, outputs] of assets) {
-          if (routesByPattern.get(pattern)?.type !== 'page') continue;
+          if (routesByPattern.get(pattern)?.type !== "page") continue;
           for (const file of outputs) {
-            if (!file.href.startsWith(dir.href) || !file.pathname.endsWith('.html')) continue;
+            if (!file.href.startsWith(dir.href) || !file.pathname.endsWith(".html")) continue;
             const relative = file.href.slice(dir.href.length);
             if (await stat(new URL(relative, config.publicDir))) continue;
             if (files.has(file.href)) throw new Error(`Duplicate title card output: ${file.href}.`);
@@ -181,22 +181,22 @@ export function socialImages(): AstroIntegration {
               throw new Error(`Ambiguous emitted title card output: ${file.href}. Use distinct route filenames.`);
             const path = candidates[0]!;
             const directory =
-              config.build.format === 'directory' ||
-              (config.build.format === 'preserve' && (relative === 'index.html' || relative.endsWith('/index.html')));
+              config.build.format === "directory" ||
+              (config.build.format === "preserve" && (relative === "index.html" || relative.endsWith("/index.html")));
             const pathname = directory
               ? path
-                ? `${base}${path}${config.trailingSlash === 'never' ? '' : '/'}`
-                : config.trailingSlash === 'never'
-                  ? base.replace(/\/$/, '') || '/'
+                ? `${base}${path}${config.trailingSlash === "never" ? "" : "/"}`
+                : config.trailingSlash === "never"
+                  ? base.replace(/\/$/, "") || "/"
                   : base
-              : `${base}${path || 'index'}.html`;
+              : `${base}${path || "index"}.html`;
             const page = new URL(origin);
             page.pathname = pathname;
             if (identities.has(page.href)) throw new Error(`Duplicate title card page: ${page.href}.`);
             identities.add(page.href);
             if (page.pathname.startsWith(namespace) || page.pathname === namespace.slice(0, -1))
               throw conflict(page.href);
-            const parsed = parseDocument(await readFile(file, 'utf8'));
+            const parsed = parseDocument(await readFile(file, "utf8"));
             if (parsed.imageUrl && !parsed.generatedImageUrl) {
               const manual = new URL(parsed.imageUrl, page);
               if (
@@ -206,7 +206,7 @@ export function socialImages(): AstroIntegration {
                 throw conflict(parsed.imageUrl);
             }
             if (!parsed.generatedImageUrl) continue;
-            if (!siteConfig.socialImages || pattern === '/404' || pattern === '/500' || parsed.redirect) {
+            if (!siteConfig.socialImages || pattern === "/404" || pattern === "/500" || parsed.redirect) {
               throw new Error(
                 `${page.href}: unexpected automatic title card marker. Use image=false for excluded pages.`,
               );
@@ -232,7 +232,7 @@ export function socialImages(): AstroIntegration {
         }
         await runSocialJobs({ dir, site: origin, base, jobs }, async () => {
           const read = (path: string) => readFile(new URL(path, import.meta.url));
-          const text = async (path: string) => (await read(path)).toString('utf8');
+          const text = async (path: string) => (await read(path)).toString("utf8");
           const [
             { createRenderer },
             { cardPalette, markPaths },
@@ -244,21 +244,21 @@ export function socialImages(): AstroIntegration {
             icon,
             profileYaml,
           ] = await Promise.all([
-            import('../lib/social-renderer.ts'),
-            import('../lib/social-card.ts'),
-            import('yaml'),
-            read('../assets/social-fonts/Archivo-SemiCondensed-ExtraBold.woff'),
-            read('../assets/social-fonts/Archivo-SemiBold.woff'),
-            text('../styles/tokens.css'),
-            text('../styles/brand.css'),
-            text('../../public/icon.svg'),
-            text('../content/profile.yaml'),
+            import("../lib/social-renderer.ts"),
+            import("../lib/social-card.ts"),
+            import("yaml"),
+            read("../assets/social-fonts/Archivo-SemiCondensed-ExtraBold.woff"),
+            read("../assets/social-fonts/Archivo-SemiBold.woff"),
+            text("../styles/tokens.css"),
+            text("../styles/brand.css"),
+            text("../../public/icon.svg"),
+            text("../content/profile.yaml"),
           ]);
           const profile = parse(profileYaml) as { name: string; familyName?: string; jobTitle: string };
           return createRenderer(
             { title, line },
             {
-              name: [profile.name, profile.familyName].filter(Boolean).join(' '),
+              name: [profile.name, profile.familyName].filter(Boolean).join(" "),
               role: profile.jobTitle,
               palette: cardPalette(neutrals, brandCss),
               mark: markPaths(icon),

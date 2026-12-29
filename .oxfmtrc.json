@@ -1,15 +1,13 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxfmt/configuration_schema.json",
   "printWidth": 120,
-  "singleQuote": true,
+  "sortPackageJson": false,
   "ignorePatterns": [
     "**/node_modules/**",
     "**/dist/**",
     "**/.astro/**",
     "**/*.md",
-    "**/*.json",
-    "**/*.yml",
-    "**/*.yaml",
+    "**/*.mdx",
     "**/*.html",
     "src/lib/structured-data.ts",
     "src/styles/brand.css",

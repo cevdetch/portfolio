@@ -12,9 +12,9 @@ export function lintText(where: string, text: string, pronounFree: boolean): str
   return problems;
 }
 
-export const caseStudySections = ['Problem', 'Constraints', 'Decisions', 'Results', 'Next'] as const;
+export const caseStudySections = ["Problem", "Constraints", "Decisions", "Results", "Next"] as const;
 
 export function caseStudyHeadings(body: string): string[] {
-  const prose = body.replace(/^(```|~~~)[\s\S]*?^\1[^\n]*$/gm, '');
+  const prose = body.replace(/^(```|~~~)[\s\S]*?^\1[^\n]*$/gm, "");
   return [...prose.matchAll(/^##[ \t]+(.+?)[ \t]*#*[ \t]*$/gm)].map((match) => match[1]!);
 }

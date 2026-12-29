@@ -1,5 +1,5 @@
-import { z } from 'astro/zod';
-import { id, line } from './common.ts';
+import { z } from "astro/zod";
+import { id, line } from "./common.ts";
 
 export const usesSectionSchema = z.strictObject({
   title: line(40),

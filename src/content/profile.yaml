@@ -69,23 +69,23 @@ process:
   - title: Scope
     detail: Scope the work and agree an estimate in writing before starting.
   - title: Build
-    detail: 'Build with checks the client can verify: Lighthouse scores, a deadhead report and a preview link for each change.'
+    detail: "Build with checks the client can verify: Lighthouse scores, a deadhead report and a preview link for each change."
 services:
   - id: static-sites
     name: Fast static sites
-    summary: 'Astro sites that ship no JavaScript unless a feature needs it, checked with deadhead; each live project''s page publishes its mobile Lighthouse scores.'
+    summary: "Astro sites that ship no JavaScript unless a feature needs it, checked with deadhead; each live project's page publishes its mobile Lighthouse scores."
     evidence: [deadhead, astro-minimal-template, astro-reels-template]
   - id: css-experiences
     name: App-like experiences without JavaScript
-    summary: 'Reels-style vertical feeds and page transitions built with CSS scroll-snap and view transitions alone: no framework and no bundle to download.'
+    summary: "Reels-style vertical feeds and page transitions built with CSS scroll-snap and view transitions alone: no framework and no bundle to download."
     evidence: [astro-reels-template]
   - id: metadata-audit
     name: Metadata and SEO audit
-    summary: 'Send the URL. A written scope and a fixed quote come before any work starts; the deadhead report lists every finding in the head, structured data and social previews, each with its fix and source.'
+    summary: "Send the URL. A written scope and a fixed quote come before any work starts; the deadhead report lists every finding in the head, structured data and social previews, each with its fix and source."
     evidence: [deadhead, astro-metadata-lab]
   - id: starters-maintenance
     name: Astro starters and maintenance
-    summary: 'A tuned Astro starter for a new project, or an existing Astro site kept current: dependency updates, fixes, and every deployed commit built and tested in CI.'
+    summary: "A tuned Astro starter for a new project, or an existing Astro site kept current: dependency updates, fixes, and every deployed commit built and tested in CI."
     evidence: [astro-minimal-template, astro-reels-template, deadhead, favseed]
 languages:
   - { name: Turkish, level: native }

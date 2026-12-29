@@ -1,15 +1,15 @@
-import type { Snapshot } from '../facts/schema.ts';
-import type { Education, Experience } from '../schemas/background.ts';
-import type { ContributionOverrides } from '../schemas/contributions.ts';
-import type { CvChoices } from '../schemas/cv.ts';
-import type { FrenchCv } from '../schemas/cv-french.ts';
-import type { Profile } from '../schemas/profile.ts';
-import type { Tech } from '../schemas/tech.ts';
-import type { UsesSection } from '../schemas/uses.ts';
-import type { Work } from '../schemas/work.ts';
-import { fillBio, fullName } from './profile.ts';
-import { caseStudyHeadings, caseStudySections, lintText } from './story-lint.ts';
-import { escapeRegExp, fillCvLine } from './views.ts';
+import type { Snapshot } from "../facts/schema.ts";
+import type { Education, Experience } from "../schemas/background.ts";
+import type { ContributionOverrides } from "../schemas/contributions.ts";
+import type { CvChoices } from "../schemas/cv.ts";
+import type { FrenchCv } from "../schemas/cv-french.ts";
+import type { Profile } from "../schemas/profile.ts";
+import type { Tech } from "../schemas/tech.ts";
+import type { UsesSection } from "../schemas/uses.ts";
+import type { Work } from "../schemas/work.ts";
+import { fillBio, fullName } from "./profile.ts";
+import { caseStudyHeadings, caseStudySections, lintText } from "./story-lint.ts";
+import { escapeRegExp, fillCvLine } from "./views.ts";
 
 export interface WorkEntry {
   id: string;
@@ -35,7 +35,7 @@ function lintAll(
 ): string[] {
   return Object.entries(fields).flatMap(([name, value]) => {
     if (value === undefined) return [];
-    if (typeof value === 'string') return lintText(`${where} ${name}`, value, pronounFree);
+    if (typeof value === "string") return lintText(`${where} ${name}`, value, pronounFree);
     return value.flatMap((text, index) => lintText(`${where} ${name}[${index}]`, text, pronounFree));
   });
 }
@@ -54,7 +54,7 @@ function proofLinkErrors(at: string, proof: string, linked: WorkEntry): string[]
   return pattern.test(proof) ? [] : [`${at}: proof must name "${linked.data.title}" as a whole word`];
 }
 
-const leadingNumber = (text: string) => Number(/^[\d,]+/.exec(text.trim())?.[0]?.replaceAll(',', '') ?? NaN);
+const leadingNumber = (text: string) => Number(/^[\d,]+/.exec(text.trim())?.[0]?.replaceAll(",", "") ?? NaN);
 
 /** A rule count typed into a Metric ("Sourced rules") or a highlight ("203 sourced rules") must match the fetched one. */
 function ruleCountErrors(at: string, data: Work, total: number): string[] {
@@ -88,10 +88,10 @@ function cvErrors(cv: CvChoices, works: ReadonlyMap<string, WorkEntry>, techIds:
       placed.add(ref);
     }
   });
-  return [...errors, ...skillErrors('cv', cv.skills, techIds)];
+  return [...errors, ...skillErrors("cv", cv.skills, techIds)];
 }
 
-function skillErrors(owner: string, skills: CvChoices['skills'], techIds: ReadonlySet<string>): string[] {
+function skillErrors(owner: string, skills: CvChoices["skills"], techIds: ReadonlySet<string>): string[] {
   const errors: string[] = [];
   const listed = new Set<string>();
   skills.forEach((group, index) => {
@@ -123,17 +123,17 @@ function frenchCvErrors(p: Portfolio, facts: Snapshot, techIds: ReadonlySet<stri
     for (const key of expected) if (!given.includes(key)) errors.push(`cv.fr ${what}: "${key}" has no French text`);
   };
   cover(
-    'education',
+    "education",
     Object.keys(cv.education),
     p.education.map((entry) => entry.id),
   );
   cover(
-    'experience',
+    "experience",
     Object.keys(cv.experience),
     p.experience.map((entry) => entry.id),
   );
   cover(
-    'languages',
+    "languages",
     Object.keys(cv.languages),
     p.profile.languages.map((language) => language.name),
   );
@@ -152,7 +152,7 @@ function frenchCvErrors(p: Portfolio, facts: Snapshot, techIds: ReadonlySet<stri
       );
     });
   });
-  errors.push(...skillErrors('cv.fr', cv.skills, techIds));
+  errors.push(...skillErrors("cv.fr", cv.skills, techIds));
   const story: Record<string, readonly string[]> = {
     headline: [cv.headline],
     summary: [cv.summary],
@@ -161,7 +161,7 @@ function frenchCvErrors(p: Portfolio, facts: Snapshot, techIds: ReadonlySet<stri
     projects: cv.projects.flatMap((project) => [project.summary, ...project.highlights]),
     interests: cv.interests.map((interest) => interest.details),
   };
-  errors.push(...lintAll('cv.fr', story, false));
+  errors.push(...lintAll("cv.fr", story, false));
   for (const [name, texts] of Object.entries(story)) {
     if (texts.some((text) => frenchPronoun.test(text)))
       errors.push(`cv.fr ${name}: Story is verb-led and pronoun-free`);
@@ -189,12 +189,12 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
   for (const { id, data, body } of p.works) {
     const at = `work/${id}`;
     data.stack.forEach((ref) => tech(`${at} stack`, ref));
-    if (data.repo && data.repo.split('/')[1] !== id) errors.push(`${at}: slug must equal the repo name (${data.repo})`);
+    if (data.repo && data.repo.split("/")[1] !== id) errors.push(`${at}: slug must equal the repo name (${data.repo})`);
     if (data.featured !== (data.order !== undefined)) errors.push(`${at}: featured and order go together`);
     const headings = caseStudyHeadings(body);
     if (headings.join() !== caseStudySections.join()) {
       errors.push(
-        `${at}: Case study sections must be ${caseStudySections.join(', ')}; found ${headings.join(', ') || 'none'}`,
+        `${at}: Case study sections must be ${caseStudySections.join(", ")}; found ${headings.join(", ") || "none"}`,
       );
     }
     errors.push(
@@ -213,10 +213,10 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
     );
     if (data.cvLine)
       errors.push(...fillCvLine(data.cvLine, facts.works[id]).problems.map((problem) => `${at} cvLine: ${problem}`));
-    errors.push(...lintAll(at, { body }, false).filter((problem) => problem.endsWith('placeholder text')));
+    errors.push(...lintAll(at, { body }, false).filter((problem) => problem.endsWith("placeholder text")));
     data.metrics.forEach((metric, index) => {
       errors.push(
-        ...lintAll(`${at} metrics[${index}]`, { label: metric.label, 'headline label': metric.headline?.label }, false),
+        ...lintAll(`${at} metrics[${index}]`, { label: metric.label, "headline label": metric.headline?.label }, false),
       );
     });
     // Every surface links a repo only once the Snapshot has found it public; a missing entry is an unrefreshed Story.
@@ -245,7 +245,7 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
     .flatMap(({ data }) => (data.featured && data.order !== undefined ? [data.order] : []))
     .sort((a, b) => a - b);
   if (orders.some((order, index) => order !== index + 1)) {
-    errors.push(`work: Featured order must run 1..${orders.length} without gaps (found ${orders.join(', ')})`);
+    errors.push(`work: Featured order must run 1..${orders.length} without gaps (found ${orders.join(", ")})`);
   }
   for (const id of Object.keys(facts.works)) {
     if (!workIds.has(id)) errors.push(`snapshot: Facts for unknown Work "${id}"; run bun run fetch-facts`);
@@ -269,15 +269,15 @@ export function validatePortfolio(p: Portfolio, facts: Snapshot): string[] {
   p.profile.services.forEach((service) =>
     service.evidence.forEach((ref) => work(`profile service ${service.id}`, ref)),
   );
-  work('profile writing', p.profile.writing);
+  work("profile writing", p.profile.writing);
   errors.push(
     ...lintAll(
-      'profile',
+      "profile",
       { headline: p.profile.headline, bio: p.profile.bio, proof: p.profile.proof, about: p.profile.about },
       true,
     ),
   );
-  errors.push(...lintAll('profile introductions', p.profile.introductions, true));
+  errors.push(...lintAll("profile introductions", p.profile.introductions, true));
   // Read alone in search results and link previews, the headline has to say who and where.
   for (const part of [fullName(p.profile), p.profile.jobTitle, p.profile.country]) {
     if (!p.profile.headline.toLowerCase().includes(part.toLowerCase()))

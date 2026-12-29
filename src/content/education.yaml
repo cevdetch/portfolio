@@ -5,4 +5,4 @@
   start: 2024-08
   end: 2028-06
   expected: true
-  note: 'Matura thesis: a grade-tracking web app, with every rule checked against the official regulations.'
+  note: "Matura thesis: a grade-tracking web app, with every rule checked against the official regulations."

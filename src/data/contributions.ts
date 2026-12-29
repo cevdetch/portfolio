@@ -1,5 +1,5 @@
-import type { Contribution } from '../facts/schema.ts';
-import type { ContributionOverrides } from '../schemas/contributions.ts';
+import type { Contribution } from "../facts/schema.ts";
+import type { ContributionOverrides } from "../schemas/contributions.ts";
 
 // label: what the pull touched; its own override, else the Upstream's label, else the repo id.
 interface UpstreamPull extends Contribution {
@@ -24,8 +24,8 @@ interface ContributionSpan {
 
 /** One line of the home page's "Recently shipped": a single pull, or a burst of them to one Upstream. */
 export type ShippedPulls =
-  | { kind: 'contribution'; at: string; repo: string; label: string; number: number; title: string; url: string }
-  | { kind: 'pulls'; at: string; from: string; repo: string; label: string; count: number; url: string };
+  | { kind: "contribution"; at: string; repo: string; label: string; number: number; title: string; url: string }
+  | { kind: "pulls"; at: string; from: string; repo: string; label: string; count: number; url: string };
 
 /** Everything the site and the CV say about the Contributions, joined once from the Snapshot and the Story's overrides. */
 export interface Contributions {
@@ -92,8 +92,8 @@ function spanOf(pulls: readonly UpstreamPull[], now: string): ContributionSpan |
 
 /** The Handle's merged pull requests to one Upstream, on GitHub. */
 function mergedPullsUrl(repo: string, handle: string, days?: { from: string; to: string }): string {
-  const range = days ? ` merged:${days.from.slice(0, 10)}..${days.to.slice(0, 10)}` : '';
-  return `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr is:merged author:${handle}${range}`).replaceAll('%20', '+')}`;
+  const range = days ? ` merged:${days.from.slice(0, 10)}..${days.to.slice(0, 10)}` : "";
+  return `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr is:merged author:${handle}${range}`).replaceAll("%20", "+")}`;
 }
 
 const burstDays = 7;
@@ -124,7 +124,7 @@ function shippedPulls(groups: readonly UpstreamGroup[], handle: string): Shipped
         const [newest] = burst as [UpstreamPull];
         if (burst.length === 1) {
           return {
-            kind: 'contribution',
+            kind: "contribution",
             at: newest.mergedAt,
             repo: group.repo,
             label,
@@ -140,7 +140,7 @@ function shippedPulls(groups: readonly UpstreamGroup[], handle: string): Shipped
           pull.mergedAt.slice(0, 10) >= days.from.slice(0, 10) && pull.mergedAt.slice(0, 10) <= days.to.slice(0, 10);
         const exact = !group.pulls.some((pull) => !burst.includes(pull) && inDays(pull));
         return {
-          kind: 'pulls',
+          kind: "pulls",
           at: newest.mergedAt,
           from: days.from,
           repo: group.repo,
@@ -189,6 +189,6 @@ export function buildContributions(
 const discussionFloor = 3;
 
 /** A Contribution highlight's quiet review signal, "13 comments in review", from three comments up. */
-export function discussionLine(discussion: Contribution['discussion']): string | undefined {
+export function discussionLine(discussion: Contribution["discussion"]): string | undefined {
   return discussion && discussion.comments >= discussionFloor ? `${discussion.comments} comments in review` : undefined;
 }

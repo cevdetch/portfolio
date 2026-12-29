@@ -1,10 +1,34 @@
 upstreams:
-  - { repo: withastro/astro, order: 1, label: Astro starter templates, techs: [astro], pulls: { '17162': { label: Astro test fixtures } } }
-  - { repo: immich-app/immich, order: 2, label: Immich, techs: [immich], pulls: { '29801': { highlight: true, order: 1 }, '32594': { highlight: true, order: 3 } } }
-  - { repo: GrapheneOS/grapheneos.org, order: 3, label: grapheneos.org, techs: [grapheneos], pulls: { '1684': { highlight: true, order: 4 } } }
+  - {
+      repo: withastro/astro,
+      order: 1,
+      label: Astro starter templates,
+      techs: [astro],
+      pulls: { "17162": { label: Astro test fixtures } },
+    }
+  - {
+      repo: immich-app/immich,
+      order: 2,
+      label: Immich,
+      techs: [immich],
+      pulls: { "29801": { highlight: true, order: 1 }, "32594": { highlight: true, order: 3 } },
+    }
+  - {
+      repo: GrapheneOS/grapheneos.org,
+      order: 3,
+      label: grapheneos.org,
+      techs: [grapheneos],
+      pulls: { "1684": { highlight: true, order: 4 } },
+    }
   - { repo: sveltejs/svelte, order: 4, label: svelte.dev, techs: [svelte] }
-  - { repo: withastro/starlight, order: 5, label: Starlight, techs: [starlight], pulls: { '2137': { highlight: true, order: 2 } } }
-  - { repo: lennart-k/rustical, order: 6, label: RustiCal, techs: [rustical], pulls: { '242': { hidden: true } } }
+  - {
+      repo: withastro/starlight,
+      order: 5,
+      label: Starlight,
+      techs: [starlight],
+      pulls: { "2137": { highlight: true, order: 2 } },
+    }
+  - { repo: lennart-k/rustical, order: 6, label: RustiCal, techs: [rustical], pulls: { "242": { hidden: true } } }
   - { repo: freeglut/freeglut, order: 7, label: freeglut }
   - { repo: CachyOS/firefox-wayland-cachy-hg, order: 8, label: CachyOS }
   - { repo: lumeland/lume.land, order: 9, label: lume.land, techs: [lume] }
@@ -31,7 +55,8 @@ upstreams:
 themes:
   - id: head-metadata
     lead: HTML-head and metadata fixes merged into
-    upstreams: [immich-app/immich, withastro/starlight, nuejs/nue, withastro/astro, sveltejs/svelte, GrapheneOS/grapheneos.org]
+    upstreams:
+      [immich-app/immich, withastro/starlight, nuejs/nue, withastro/astro, sveltejs/svelte, GrapheneOS/grapheneos.org]
   - id: wayland-builds
     lead: Wayland-only build and packaging changes merged into
     upstreams: [freeglut/freeglut, CachyOS/firefox-wayland-cachy-hg, aerynOS/recipes]
