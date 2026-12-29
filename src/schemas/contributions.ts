@@ -1,5 +1,5 @@
-import { z } from 'astro/zod';
-import { id, line } from './common.ts';
+import { z } from "astro/zod";
+import { id, line } from "./common.ts";
 
 const repo = z.string().regex(/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/);
 

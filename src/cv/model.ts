@@ -1,9 +1,9 @@
-import { fullName, languageItem, socialUsername } from '../data/profile.ts';
-import type { LoadedPortfolio, ResolvedWork } from '../data/resolve.ts';
-import { fillCvLine } from '../data/views.ts';
-import { joinList } from '../lib/format.ts';
-import type { CvChoices } from '../schemas/cv.ts';
-import type { Profile } from '../schemas/profile.ts';
+import { fullName, languageItem, socialUsername } from "../data/profile.ts";
+import type { LoadedPortfolio, ResolvedWork } from "../data/resolve.ts";
+import { fillCvLine } from "../data/views.ts";
+import { joinList } from "../lib/format.ts";
+import type { CvChoices } from "../schemas/cv.ts";
+import type { Profile } from "../schemas/profile.ts";
 
 export type Entry = Record<string, string | readonly string[]>;
 type Sections = Record<string, readonly (string | Entry)[]>;
@@ -15,11 +15,11 @@ export interface RenderCvDocument<S extends Sections = Sections> {
     location: string;
     website: string;
     email: string;
-    social_networks: { network: 'LinkedIn' | 'GitHub'; username: string }[];
+    social_networks: { network: "LinkedIn" | "GitHub"; username: string }[];
     sections: S;
   };
   locale: {
-    language: 'english' | 'french';
+    language: "english" | "french";
     month_abbreviations: readonly string[];
     month_names?: readonly string[];
     present?: string;
@@ -33,17 +33,17 @@ export function escapeMarkdown(text: string): string {
 }
 
 /** One item per language with its own level, e.g. "Turkish (Native) · English (C1)". */
-export function languagesLine(languages: Profile['languages']): string {
-  return languages.map((language) => escapeMarkdown(languageItem(language))).join(' · ');
+export function languagesLine(languages: Profile["languages"]): string {
+  return languages.map((language) => escapeMarkdown(languageItem(language))).join(" · ");
 }
 
 // RenderCV's own network names, in header order; it has no npm network, so npm stays off the CV.
 const cvNetworks = [
-  ['github', 'GitHub'],
-  ['linkedin', 'LinkedIn'],
+  ["github", "GitHub"],
+  ["linkedin", "LinkedIn"],
 ] as const;
 
-export function socialNetworks(socials: Profile['socials']): RenderCvDocument['cv']['social_networks'] {
+export function socialNetworks(socials: Profile["socials"]): RenderCvDocument["cv"]["social_networks"] {
   return cvNetworks.flatMap(([network, name]) => {
     const social = socials.find((item) => item.network === network);
     return social ? [{ network: name, username: socialUsername(social.url) }] : [];
@@ -53,28 +53,28 @@ export function socialNetworks(socials: Profile['socials']): RenderCvDocument['c
 /** Country and time zone only: the city stays in the locally rendered full CV. */
 function location({ country, availability }: Profile): string {
   const timeZone = escapeMarkdown(availability.timeZone);
-  const zone = availability.workplace.includes('remote') ? `Remote-friendly (${timeZone})` : timeZone;
+  const zone = availability.workplace.includes("remote") ? `Remote-friendly (${timeZone})` : timeZone;
   return `${escapeMarkdown(country)} · ${zone}`;
 }
 
 // RenderCV's English default follows a library style ("June", "July", "Sept"); a CV reads the standard three letters.
 const monthAbbreviations = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ] as const;
 
 const month = (iso: string) => iso.slice(0, 7);
-const ongoing = (work: ResolvedWork) => work.data.status === 'active' || work.data.status === 'maintained';
+const ongoing = (work: ResolvedWork) => work.data.status === "active" || work.data.status === "maintained";
 const host = (url: string) => new URL(url).host;
 
 /** Links the public repository, else the site; a private repository is never linked. */
@@ -93,16 +93,16 @@ export function dates(works: readonly ResolvedWork[]): Entry {
     .sort()
     .at(-1);
   if (!start || !end) return {};
-  return { start_date: month(start), end_date: works.some(ongoing) ? 'present' : month(end) };
+  return { start_date: month(start), end_date: works.some(ongoing) ? "present" : month(end) };
 }
 
 /** The linked title, then the site's host when the title already links the repository. */
 export function projectName(work: ResolvedWork): string {
-  const site = work.facts.repoUrl && work.data.site ? ` · [${host(work.data.site)}](${work.data.site})` : '';
+  const site = work.facts.repoUrl && work.data.site ? ` · [${host(work.data.site)}](${work.data.site})` : "";
   return `${linkedTitle(work)}${site}`;
 }
 
-function project(entry: CvChoices['projects'][number], { work: find, facts }: LoadedPortfolio): Entry {
+function project(entry: CvChoices["projects"][number], { work: find, facts }: LoadedPortfolio): Entry {
   const members = entry.works.map(find);
   if (!entry.title) {
     const [work] = members as [ResolvedWork];
@@ -120,11 +120,11 @@ function project(entry: CvChoices['projects'][number], { work: find, facts }: Lo
   };
 }
 
-function openSource({ themes }: LoadedPortfolio['contributions']): Entry[] {
+function openSource({ themes }: LoadedPortfolio["contributions"]): Entry[] {
   return themes.map((theme) => {
     const links = theme.upstreams.map(({ label, url }) => `[${escapeMarkdown(label)}](${url})`);
     return {
-      bullet: `${escapeMarkdown(theme.lead)} ${joinList(links, 'and')}${theme.note ? `, ${escapeMarkdown(theme.note)}` : ''}.`,
+      bullet: `${escapeMarkdown(theme.lead)} ${joinList(links, "and")}${theme.note ? `, ${escapeMarkdown(theme.note)}` : ""}.`,
     };
   });
 }
@@ -135,16 +135,16 @@ const cvMonth = (iso: string) => `${monthAbbreviations[Number(iso.slice(5, 7)) -
  * The page has no line to spare, so the merge span rides on the section heading, "Open Source · Jul 2024 – present",
  * in the date style of the entries; a key with capitals reaches RenderCV's heading as written.
  */
-function openSourceTitle({ shownSpan: span }: LoadedPortfolio['contributions']): string {
-  return span ? `Open Source · ${cvMonth(span.from)} – ${span.ongoing ? 'present' : cvMonth(span.to)}` : 'open_source';
+function openSourceTitle({ shownSpan: span }: LoadedPortfolio["contributions"]): string {
+  return span ? `Open Source · ${cvMonth(span.from)} – ${span.ongoing ? "present" : cvMonth(span.to)}` : "open_source";
 }
 
-export function skills(groups: CvChoices['skills'], tech: LoadedPortfolio['tech']): Entry[] {
+export function skills(groups: CvChoices["skills"], tech: LoadedPortfolio["tech"]): Entry[] {
   return groups.map((group) => ({
     label: escapeMarkdown(group.label),
     details: group.items
-      .map((item) => escapeMarkdown(item.display ?? item.techs.map((id) => tech(id).label).join(', ')))
-      .join(', '),
+      .map((item) => escapeMarkdown(item.display ?? item.techs.map((id) => tech(id).label).join(", ")))
+      .join(", "),
   }));
 }
 
@@ -169,7 +169,7 @@ export function buildCv(
 ): RenderCvDocument<Sections & { projects: Entry[]; education: Entry[]; skills: Entry[] }> {
   const { profile, facts } = data;
   const cvInterests = interests(data);
-  const languages = { label: 'Languages', details: languagesLine(profile.languages) };
+  const languages = { label: "Languages", details: languagesLine(profile.languages) };
   return {
     cv: {
       name: fullName(profile),
@@ -189,7 +189,7 @@ export function buildCv(
           ...(e.field ? { area: escapeMarkdown(e.field) } : {}),
           // An expected end date prints alone as "Expected Jun 2028": `expected` fills the
           // EXPECTED placeholder in cv/design.yaml, and RenderCV formats the date.
-          ...(e.expected ? { date: e.end, expected: 'Expected' } : { start_date: e.start, end_date: e.end }),
+          ...(e.expected ? { date: e.end, expected: "Expected" } : { start_date: e.start, end_date: e.end }),
           highlights: e.note ? [escapeMarkdown(e.note)] : [],
         })),
         projects: data.cv.projects.filter((entry) => !entry.optional).map((entry) => project(entry, data)),
@@ -198,17 +198,17 @@ export function buildCv(
           company: escapeMarkdown(x.organisation),
           position: escapeMarkdown(x.role),
           start_date: x.start,
-          end_date: x.end ?? 'present',
-          ...(x.workplace === 'remote' ? { location: 'Remote' } : {}),
+          end_date: x.end ?? "present",
+          ...(x.workplace === "remote" ? { location: "Remote" } : {}),
           highlights: x.highlights.map(escapeMarkdown),
         })),
         skills: skills(data.cv.skills, data.tech),
         // One closing section, "Languages & Writing", so the CV holds one page; RenderCV
         // title-cases the key like every other section title.
-        ...(cvInterests.length ? { 'languages_&_writing': [languages, ...cvInterests] } : { languages: [languages] }),
+        ...(cvInterests.length ? { "languages_&_writing": [languages, ...cvInterests] } : { languages: [languages] }),
       },
     },
-    locale: { language: 'english', month_abbreviations: monthAbbreviations },
+    locale: { language: "english", month_abbreviations: monthAbbreviations },
     settings: {
       current_date: facts.refreshedAt.slice(0, 10),
       bold_keywords: [],

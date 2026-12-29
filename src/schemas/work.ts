@@ -1,15 +1,15 @@
-import { z } from 'astro/zod';
-import { httpsUrl, id, isoDate, line } from './common.ts';
+import { z } from "astro/zod";
+import { httpsUrl, id, isoDate, line } from "./common.ts";
 
-const workKinds = ['app', 'site', 'package', 'template', 'research', 'tool', 'infrastructure'] as const;
-export const workStatuses = ['active', 'maintained', 'complete', 'archived'] as const;
+const workKinds = ["app", "site", "package", "template", "research", "tool", "infrastructure"] as const;
+export const workStatuses = ["active", "maintained", "complete", "archived"] as const;
 
 // What each Status means, printed beside it so a reader never has to guess.
 export const statusMeanings: Record<(typeof workStatuses)[number], string> = {
-  active: 'in active development',
-  maintained: 'shipped and kept up to date',
-  complete: 'finished, with no further work planned',
-  archived: 'no longer updated',
+  active: "in active development",
+  maintained: "shipped and kept up to date",
+  complete: "finished, with no further work planned",
+  archived: "no longer updated",
 };
 
 /**
@@ -25,7 +25,7 @@ export function headlineMatchesValue(value: string, headlineValue: string): bool
   const full = /^([\d,]+(?:\.\d+)?)%$/.exec(token);
   const headline = /^(\d+)%$/.exec(headlineValue);
   if (!full || !headline) return false;
-  return Math.round(Number(full[1]!.replaceAll(',', ''))) === Number(headline[1]!);
+  return Math.round(Number(full[1]!.replaceAll(",", ""))) === Number(headline[1]!);
 }
 
 export const metricSchema = z
@@ -40,12 +40,12 @@ export const metricSchema = z
   })
   .refine((metric) => !metric.headline || headlineMatchesValue(metric.value, metric.headline.value), {
     message: "headline value must be the value's leading number, or that percentage rounded to whole units",
-    path: ['headline', 'value'],
+    path: ["headline", "value"],
   });
 export type Metric = z.infer<typeof metricSchema>;
 
 const packageRefSchema = z.strictObject({
-  registry: z.enum(['npm', 'aur']),
+  registry: z.enum(["npm", "aur"]),
   name: z.string().regex(/^(?:@[a-z0-9-]+\/)?[a-z0-9._-]+$/),
 });
 export type PackageRef = z.infer<typeof packageRefSchema>;
@@ -66,7 +66,7 @@ const neutral = {
   // Declares the Work's source private without naming the repository. The Work page shows "Source private"
   // from this field alone, fetch-facts never queries for it, and the Snapshot holds no repository Facts.
   // Mutually exclusive with `repo`, which is for a repository that is itself named because it is public.
-  source: z.enum(['private']).optional(),
+  source: z.enum(["private"]).optional(),
   site: httpsUrl.optional(),
   packages: z.array(packageRefSchema).default([]),
   // Fetch the list of top-level PKGBUILD folders from this Work's repo.
@@ -98,9 +98,9 @@ const story = {
 
 export const workSchema = z
   .strictObject({ ...neutral, ...story })
-  .refine((work) => !(work.source === 'private' && work.repo), {
-    message: 'source: private cannot be combined with repo; a private source has no repository to name',
-    path: ['source'],
+  .refine((work) => !(work.source === "private" && work.repo), {
+    message: "source: private cannot be combined with repo; a private source has no repository to name",
+    path: ["source"],
   });
 export type Work = z.infer<typeof workSchema>;
 export const workTranslationSchema = z.strictObject(

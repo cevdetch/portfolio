@@ -13,21 +13,21 @@ education:
   sismondi:
     credential: Maturité gymnasiale
     field: physique et applications des mathématiques
-    note: 'Travail de maturité : une application web de suivi des notes, chaque règle vérifiée dans les textes officiels.'
+    note: "Travail de maturité : une application web de suivi des notes, chaque règle vérifiée dans les textes officiels."
 experience:
   starlane:
     role: Développement web en freelance
     highlights:
-      - 'A refondu les trois sites de Starlane (Rust/WebAssembly) et de The Cosmic Initiative : Astro, CSS sur mesure, responsabilité exclusive.'
+      - "A refondu les trois sites de Starlane (Rust/WebAssembly) et de The Cosmic Initiative : Astro, CSS sur mesure, responsabilité exclusive."
       - A migré la documentation vers mdBook et remplacé une animation JavaScript par du CSS, réduisant le code côté client.
 projects:
   - work: deadhead
-    summary: 'Linter HTML publié sur npm : CLI, extension ESLint, bookmarklet et interface web.'
+    summary: "Linter HTML publié sur npm : CLI, extension ESLint, bookmarklet et interface web."
     highlights:
       - "{rules} règles sourcées ; linter et documentation générés depuis le même Markdown. Corrections ciblées, sortie SARIF, tests de conformité entre interfaces."
-      - '4 570 pages du top 10 000 de Tranco : 44 % avec un signalement nuisible, 99 % avec au moins un.'
+      - "4 570 pages du top 10 000 de Tranco : 44 % avec un signalement nuisible, 99 % avec au moins un."
   - work: favseed
-    summary: 'Générateur de favicons : un SVG, six fichiers optimisés ; CLI, intégration Astro et version web.'
+    summary: "Générateur de favicons : un SVG, six fichiers optimisés ; CLI, intégration Astro et version web."
     highlights:
       - Compare les encodages quantifié et sans perte avant la recompression zopfli ; l’ordre inverse donnait des fichiers 21 % plus lourds (test à 192 px).
   - work: astro-minimal-template
@@ -49,7 +49,7 @@ skills:
       - techs: [astro]
       - techs: [svelte]
       - techs: [sass]
-      - { techs: [tailwind-css], display: 'Tailwind CSS, design systems' }
+      - { techs: [tailwind-css], display: "Tailwind CSS, design systems" }
   - label: Runtimes et outils
     items:
       - techs: [node]
@@ -73,7 +73,7 @@ skills:
       - { techs: [cloudflare-pages, cloudflare-workers], display: Cloudflare Pages & Workers }
       - techs: [netlify]
       - techs: [vercel]
-      - { techs: [debian], display: 'Linux (Debian), serveur auto-hébergé' }
+      - { techs: [debian], display: "Linux (Debian), serveur auto-hébergé" }
 languages:
   Turkish: turc
   Kurdish: kurde

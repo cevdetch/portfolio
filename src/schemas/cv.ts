@@ -1,5 +1,5 @@
-import { z } from 'astro/zod';
-import { id, line } from './common.ts';
+import { z } from "astro/zod";
+import { id, line } from "./common.ts";
 
 // The CV's own choices, decoupled from Featured and from the Tech categories /skills/ uses.
 export const cvSchema = z.strictObject({

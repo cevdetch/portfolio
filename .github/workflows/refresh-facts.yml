@@ -2,7 +2,7 @@ name: Refresh facts
 
 on:
   schedule:
-    - cron: '17 5 * * 1'
+    - cron: "17 5 * * 1"
   workflow_dispatch:
 
 # contents to commit and move main, checks to post the gate check the run earned: main's rules require it.

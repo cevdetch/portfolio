@@ -1,14 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "unicorn",
-    "import",
-    "oxc",
-    "promise",
-    "node",
-    "jsx-a11y"
-  ],
+  "plugins": ["typescript", "unicorn", "import", "oxc", "promise", "node", "jsx-a11y"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -68,29 +60,14 @@
         "allowForKnownSafeCalls": [
           {
             "from": "package",
-            "name": [
-              "test",
-              "it",
-              "describe",
-              "suite",
-              "before",
-              "after",
-              "beforeEach",
-              "afterEach"
-            ],
+            "name": ["test", "it", "describe", "suite", "before", "after", "beforeEach", "afterEach"],
             "package": "node:test"
           }
         ]
       }
     ],
-    "complexity": [
-      "error",
-      15
-    ],
-    "max-depth": [
-      "error",
-      4
-    ],
+    "complexity": ["error", 15],
+    "max-depth": ["error", 4],
     "max-lines": [
       "error",
       {
@@ -124,11 +101,7 @@
       "rules": { "import/no-default-export": "off" }
     },
     {
-      "files": [
-        "**/*.test.*",
-        "**/test/**",
-        "**/tests/**"
-      ],
+      "files": ["**/*.test.*", "**/test/**", "**/tests/**"],
       "rules": {
         "max-lines": "off",
         "max-lines-per-function": "off",
@@ -151,5 +124,5 @@
       "rules": { "node/no-top-level-await": "off" }
     }
   ],
-  "ignorePatterns": ["dist/**",".astro/**","cv/typst-packages/**"]
+  "ignorePatterns": ["dist/**", ".astro/**", "cv/typst-packages/**"]
 }

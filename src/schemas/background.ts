@@ -1,12 +1,12 @@
-import { z } from 'astro/zod';
-import { id, line, yearMonth } from './common.ts';
+import { z } from "astro/zod";
+import { id, line, yearMonth } from "./common.ts";
 
 export const experienceSchema = z.strictObject({
   id,
   organisation: line(80),
   role: line(80),
-  engagement: z.enum(['employed', 'freelance']),
-  workplace: z.enum(['remote', 'onsite', 'hybrid']),
+  engagement: z.enum(["employed", "freelance"]),
+  workplace: z.enum(["remote", "onsite", "hybrid"]),
   start: yearMonth,
   end: yearMonth.optional(),
   highlights: z.array(line(240)).max(3),

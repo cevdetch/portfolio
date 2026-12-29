@@ -1,20 +1,20 @@
-import { z } from 'astro/zod';
-import { httpsUrl, id, line } from './common.ts';
+import { z } from "astro/zod";
+import { httpsUrl, id, line } from "./common.ts";
 
 const timeZone = z.string().refine((zone) => {
   try {
-    new Intl.DateTimeFormat('en', { timeZone: zone });
+    new Intl.DateTimeFormat("en", { timeZone: zone });
     return true;
   } catch {
     return false;
   }
-}, 'Use an IANA time zone.');
+}, "Use an IANA time zone.");
 
 // Employment leads wherever the kinds of work are listed, so the data order is the page order.
-const kindsOfWork = ['employment', 'contract', 'freelance'] as const;
+const kindsOfWork = ["employment", "contract", "freelance"] as const;
 
 const availability = z.strictObject({
-  capacity: z.enum(['part-time', 'full-time']),
+  capacity: z.enum(["part-time", "full-time"]),
   timeZone,
   openTo: z
     .array(z.enum(kindsOfWork))
@@ -22,11 +22,11 @@ const availability = z.strictObject({
     .refine(
       (kinds) =>
         kinds.every((kind, index) => index === 0 || kindsOfWork.indexOf(kind) > kindsOfWork.indexOf(kinds[index - 1]!)),
-      'List each kind of work once, employment first, then contract, then freelance.',
+      "List each kind of work once, employment first, then contract, then freelance.",
     ),
   // Employment includes internships; /hire/ says so beside the roles.
   internships: z.boolean().default(false),
-  workplace: z.array(z.enum(['remote', 'local'])).min(1),
+  workplace: z.array(z.enum(["remote", "local"])).min(1),
   // Privacy: a weekly capacity only, never the days or hours of a schedule.
   hoursPerWeek: z.number().int().positive().optional(),
 });
@@ -34,9 +34,9 @@ export type Availability = z.infer<typeof availability>;
 
 export const profileSchema = z.strictObject({
   // Privacy: the full name is published; the city, phone and street stay private.
-  name: z.literal('Cevdet'),
-  familyName: z.literal('Haran'),
-  handle: z.literal('cevdetch'),
+  name: z.literal("Cevdet"),
+  familyName: z.literal("Haran"),
+  handle: z.literal("cevdetch"),
   jobTitle: line(60),
   // The line under the name on the CV and the site, e.g. "Web performance · Developer tooling · Open source".
   specialisation: line(70),
@@ -57,11 +57,11 @@ export const profileSchema = z.strictObject({
   // The home page's numbers strip: each pin resolves to one of the named Work's Metrics, never a copied value.
   homeMetrics: z.array(z.strictObject({ work: id, label: line(60) })).min(1),
   email: z.email(),
-  website: z.literal('https://cevdet.ch/'),
+  website: z.literal("https://cevdet.ch/"),
   contactSubject: line(80),
   // The Work that hosts Writing (One).
   writing: id,
-  socials: z.array(z.strictObject({ network: z.enum(['github', 'linkedin', 'npm']), url: httpsUrl })).min(1),
+  socials: z.array(z.strictObject({ network: z.enum(["github", "linkedin", "npm"]), url: httpsUrl })).min(1),
   availability,
   // How a project runs, in three steps for /hire/. Story, linted.
   process: z.array(z.strictObject({ title: line(60), detail: line(200) })).length(3),
@@ -79,7 +79,7 @@ export const profileSchema = z.strictObject({
     .array(
       z.strictObject({
         name: line(30),
-        level: z.enum(['native', 'C2', 'C1', 'B2', 'B1', 'A2', 'A1']),
+        level: z.enum(["native", "C2", "C1", "B2", "B1", "A2", "A1"]),
       }),
     )
     .min(1),

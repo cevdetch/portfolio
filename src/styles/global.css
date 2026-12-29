@@ -1,7 +1,7 @@
 /* The departure board. One lattice unit, --u, sizes every gap, row and radius; every colour is a token. */
 @layer reset, tokens, base, layout, components, utilities;
-@import './tokens.css';
-@import './brand.css';
+@import "./tokens.css";
+@import "./brand.css";
 
 @layer reset {
   *,
@@ -96,7 +96,7 @@
   }
   /* The station stripe: a textless brand band across the top of every page. */
   body::before {
-    content: '';
+    content: "";
     display: block;
     block-size: 6px;
     background: var(--brand);
@@ -365,7 +365,7 @@
     gap: var(--u);
   }
   .crumbs li + li::before {
-    content: '/';
+    content: "/";
     margin-inline-end: var(--u);
     color: var(--muted);
   }
@@ -373,7 +373,7 @@
     display: inline-block;
     padding-block: 2px;
   }
-  .crumbs a[aria-current='page'] {
+  .crumbs a[aria-current="page"] {
     color: var(--text);
     text-decoration: none;
   }
@@ -570,10 +570,10 @@
     block-size: calc(2.5 * var(--u));
   }
   .scheme .sun,
-  .scheme[aria-pressed='true'] .moon {
+  .scheme[aria-pressed="true"] .moon {
     display: none;
   }
-  .scheme[aria-pressed='true'] .sun {
+  .scheme[aria-pressed="true"] .sun {
     display: block;
   }
 
@@ -821,7 +821,7 @@
   }
   .themes li::before,
   .dashes li::before {
-    content: '';
+    content: "";
     position: absolute;
     inset-block-start: 0.7em;
     inset-inline-start: 0;
@@ -908,7 +908,7 @@
   }
   .highlights li::before,
   .prose li::before {
-    content: '';
+    content: "";
     position: absolute;
     inset-block-start: 0.7em;
     inset-inline-start: 0;
@@ -977,8 +977,8 @@
     outline: var(--focus);
     outline-offset: -3px;
   }
-  .preview:has(input[value='desktop']:checked) .compare[data-device='phone'],
-  .preview:has(input[value='phone']:checked) .compare[data-device='desktop'] {
+  .preview:has(input[value="desktop"]:checked) .compare[data-device="phone"],
+  .preview:has(input[value="phone"]:checked) .compare[data-device="desktop"] {
     display: none;
   }
   .compare {
@@ -991,7 +991,7 @@
     border-radius: 2px;
     background: var(--bg-sunk);
   }
-  .compare[data-device='phone'] .compare-frame {
+  .compare[data-device="phone"] .compare-frame {
     max-inline-size: calc(390px + 2px);
   }
   .shot,
@@ -1019,7 +1019,7 @@
     --dark-order: 1;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-scheme='light']) .compare {
+    :root:not([data-scheme="light"]) .compare {
       --light-reveal: reveal;
       --dark-reveal: none;
       --light-layer: 2;
@@ -1030,7 +1030,7 @@
       --dark-order: 0;
     }
   }
-  :root[data-scheme='dark'] .compare {
+  :root[data-scheme="dark"] .compare {
     --light-reveal: reveal;
     --dark-reveal: none;
     --light-layer: 2;
@@ -1089,7 +1089,7 @@
   }
   /* The grip rides the divider and slides along the line as it crosses the frame, so it stays inside at both ends. */
   .compare-divider::before {
-    content: '';
+    content: "";
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: 50%;
@@ -1181,7 +1181,7 @@
   }
   /* On a phone the phone frame fits the viewport's height, so the whole capture and its handle stay on screen. */
   @media (max-width: 52rem) {
-    .compare[data-device='phone'] .compare-frame {
+    .compare[data-device="phone"] .compare-frame {
       max-inline-size: min(100%, calc((100svh - 16 * var(--u)) * 390 / 844));
     }
   }

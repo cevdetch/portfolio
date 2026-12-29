@@ -1,7 +1,7 @@
-import { z } from 'astro/zod';
-import { httpsUrl, isoDateTime } from '../schemas/common.ts';
+import { z } from "astro/zod";
+import { httpsUrl, isoDateTime } from "../schemas/common.ts";
 
-const registry = z.enum(['npm', 'aur']);
+const registry = z.enum(["npm", "aur"]);
 
 const publicRepoFactsSchema = z.strictObject({
   private: z.literal(false),
@@ -13,12 +13,12 @@ const publicRepoFactsSchema = z.strictObject({
 });
 
 // A private repository yields one Fact, that its source is private: no link, dates or counts.
-const repoFactsSchema = z.discriminatedUnion('private', [
+const repoFactsSchema = z.discriminatedUnion("private", [
   publicRepoFactsSchema,
   z.strictObject({ private: z.literal(true) }),
 ]);
 
-const packageFactsSchema = z.discriminatedUnion('published', [
+const packageFactsSchema = z.discriminatedUnion("published", [
   z.strictObject({ registry, name: z.string(), published: z.literal(false) }),
   z.strictObject({
     registry,
@@ -94,5 +94,5 @@ export function publicRepo(facts: WorkFacts | undefined): PublicRepoFacts | unde
 /** The Lighthouse scores to show; undefined when the site is held or was never measured. */
 export function shownLighthouse(facts: WorkFacts | undefined): LighthouseFacts | undefined {
   const lighthouse = facts?.lighthouse;
-  return lighthouse && !('held' in lighthouse) ? lighthouse : undefined;
+  return lighthouse && !("held" in lighthouse) ? lighthouse : undefined;
 }

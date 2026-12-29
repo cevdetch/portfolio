@@ -1,6 +1,11 @@
 # language
 - { id: typescript, label: TypeScript, category: language, url: https://www.typescriptlang.org/ }
-- { id: javascript, label: JavaScript, category: language, url: https://developer.mozilla.org/en-US/docs/Web/JavaScript }
+- {
+    id: javascript,
+    label: JavaScript,
+    category: language,
+    url: https://developer.mozilla.org/en-US/docs/Web/JavaScript,
+  }
 - { id: html, label: HTML, category: language, url: https://html.spec.whatwg.org/ }
 - { id: css, label: CSS, category: language, url: https://www.w3.org/Style/CSS/ }
 - { id: sql, label: SQL, category: language, url: https://en.wikipedia.org/wiki/SQL }
@@ -50,7 +55,12 @@
 # ai
 - { id: llms-txt, label: AI-ready documentation, category: ai, url: https://llmstxt.org/ }
 - { id: schema-org, label: Structured data for AI search, category: ai, url: https://schema.org/ }
-- { id: llm-integration, label: 'AI integration (LLM APIs, agent tooling)', category: ai, url: https://en.wikipedia.org/wiki/Large_language_model }
+- {
+    id: llm-integration,
+    label: "AI integration (LLM APIs, agent tooling)",
+    category: ai,
+    url: https://en.wikipedia.org/wiki/Large_language_model,
+  }
 
 # desktop
 - { id: arch-linux, label: Arch Linux, category: desktop, url: https://archlinux.org/ }

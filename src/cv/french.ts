@@ -1,50 +1,50 @@
-import { fullName } from '../data/profile.ts';
-import type { LoadedPortfolio } from '../data/resolve.ts';
-import { fillCvLine } from '../data/views.ts';
-import { dates, projectName, skills, socialNetworks, type RenderCvDocument } from './model.ts';
+import { fullName } from "../data/profile.ts";
+import type { LoadedPortfolio } from "../data/resolve.ts";
+import { fillCvLine } from "../data/views.ts";
+import { dates, projectName, skills, socialNetworks, type RenderCvDocument } from "./model.ts";
 
 // RenderCV's French default capitalises months, and prints "présent" for an open end date.
 const monthAbbreviations = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
+  "janv.",
+  "févr.",
+  "mars",
+  "avr.",
+  "mai",
+  "juin",
+  "juil.",
+  "août",
+  "sept.",
+  "oct.",
+  "nov.",
+  "déc.",
 ] as const;
 const monthNames = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
 ] as const;
 
 const capitalised = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 /** One line grouped by level: "**Turc, kurde** langues maternelles · **Allemand** B1". */
-function languagesLine(languages: LoadedPortfolio['profile']['languages'], names: Record<string, string>): string {
+function languagesLine(languages: LoadedPortfolio["profile"]["languages"], names: Record<string, string>): string {
   const byLevel = new Map<string, string[]>();
   for (const { name, level } of languages) byLevel.set(level, [...(byLevel.get(level) ?? []), names[name]!]);
   return [...byLevel]
     .map(([level, group]) => {
-      const native = group.length > 1 ? 'langues maternelles' : 'langue maternelle';
-      return `**${capitalised(group.join(', '))}** ${level === 'native' ? native : level}`;
+      const native = group.length > 1 ? "langues maternelles" : "langue maternelle";
+      return `**${capitalised(group.join(", "))}** ${level === "native" ? native : level}`;
     })
-    .join(' · ');
+    .join(" · ");
 }
 
 /**
@@ -58,7 +58,7 @@ export function buildFrenchCv(data: LoadedPortfolio, photo?: string): RenderCvDo
       name: fullName(profile),
       ...(photo ? { photo } : {}),
       headline: fr.headline,
-      location: 'Suisse',
+      location: "Suisse",
       website: profile.website,
       email: profile.email,
       social_networks: socialNetworks(profile.socials),
@@ -75,14 +75,14 @@ export function buildFrenchCv(data: LoadedPortfolio, photo?: string): RenderCvDo
             highlights: text.note ? [text.note] : [],
           };
         }),
-        'Expérience professionnelle': data.experience.map((entry) => {
+        "Expérience professionnelle": data.experience.map((entry) => {
           const text = fr.experience[entry.id]!;
           return {
             company: entry.organisation,
             position: text.role,
             start_date: entry.start,
-            end_date: entry.end ?? 'present',
-            ...(entry.workplace === 'remote' ? { location: 'À distance' } : {}),
+            end_date: entry.end ?? "present",
+            ...(entry.workplace === "remote" ? { location: "À distance" } : {}),
             highlights: text.highlights,
           };
         }),
@@ -101,8 +101,8 @@ export function buildFrenchCv(data: LoadedPortfolio, photo?: string): RenderCvDo
       },
     },
     locale: {
-      language: 'french',
-      present: 'à ce jour',
+      language: "french",
+      present: "à ce jour",
       month_abbreviations: monthAbbreviations,
       month_names: monthNames,
     },
